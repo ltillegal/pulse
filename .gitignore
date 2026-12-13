@@ -1,0 +1,7 @@
+build/
+DerivedData/
+.gems/
+.DS_Store
+xcuserdata/
+*.xcuserstate
+build.log

@@ -1,0 +1,162 @@
+name: iOS build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'Screenshots/**'
+      - 'scripts/**'
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 'Also run static checks, UI tests, screenshots and build the IPA'
+        type: boolean
+        default: true
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          echo "---"
+          xcodebuild -showsdks | grep -E 'iOS|Simulator' || true
+          echo "---"
+          xcrun simctl list runtimes | grep -i ios || true
+
+      - name: Static checks
+        if: github.event_name == 'workflow_dispatch' && inputs.full
+        run: python3 scripts/check.py
+
+      - name: Build for simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Pulse.xcodeproj \
+            -scheme Pulse \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee build.log
+
+      - name: Inspect app bundle
+        run: |
+          APP="build/DerivedData/Build/Products/Debug-iphonesimulator/Pulse.app"
+          plutil -p "$APP/Info.plist" | grep -iE "Localization|DevelopmentRegion" || echo "no localization keys in Info.plist"
+          ls "$APP" | grep lproj || true
+
+      - name: Boot simulator
+        run: |
+          DEVICE_ID=$(xcrun simctl list devices available | sed -nE 's/^[[:space:]]+(iPhone[^(]*)\(([0-9A-Fa-f-]{36})\).*/\2/p' | head -1)
+          if [ -z "$DEVICE_ID" ]; then echo "no iPhone simulator available"; exit 1; fi
+          echo "DEVICE_ID=$DEVICE_ID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+
+      - name: UI tests
+        if: github.event_name == 'workflow_dispatch' && inputs.full
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project Pulse.xcodeproj \
+            -scheme Pulse \
+            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            -derivedDataPath build/DerivedData \
+            -resultBundlePath build/UITests.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee uitest.log
+
+      - name: Screenshot - empty state
+        if: github.event_name == 'workflow_dispatch' && inputs.full
+        run: |
+          APP="build/DerivedData/Build/Products/Debug-iphonesimulator/Pulse.app"
+          xcrun simctl uninstall "$DEVICE_ID" com.ludens.pulse || true
+          xcrun simctl install "$DEVICE_ID" "$APP"
+          xcrun simctl launch "$DEVICE_ID" com.ludens.pulse -tab=0
+          sleep 5
+          xcrun simctl io "$DEVICE_ID" screenshot "screenshot-empty.png"
+
+      - name: Screenshots - English
+        if: github.event_name == 'workflow_dispatch' && inputs.full
+        run: |
+          APP="build/DerivedData/Build/Products/Debug-iphonesimulator/Pulse.app"
+          xcrun simctl uninstall "$DEVICE_ID" com.ludens.pulse || true
+          xcrun simctl install "$DEVICE_ID" "$APP"
+          for TAB in 0 1 2; do
+            xcrun simctl terminate "$DEVICE_ID" com.ludens.pulse || true
+            xcrun simctl launch "$DEVICE_ID" com.ludens.pulse -demo -tab=$TAB
+            sleep 5
+            xcrun simctl io "$DEVICE_ID" screenshot "screenshot-$TAB.png"
+          done
+
+      - name: Screenshots - Russian
+        if: github.event_name == 'workflow_dispatch' && inputs.full
+        # Same data as the English run (no reinstall), so the screenshot proves
+        # that built-in categories are translated at render time.
+        run: |
+          for TAB in 0 2; do
+            xcrun simctl terminate "$DEVICE_ID" com.ludens.pulse || true
+            xcrun simctl launch "$DEVICE_ID" com.ludens.pulse -demo -tab=$TAB -appLanguage=ru -AppleLanguages "(ru)" -AppleLocale ru_RU
+            sleep 5
+            xcrun simctl io "$DEVICE_ID" screenshot "screenshot-ru-$TAB.png"
+          done
+
+      - name: Screenshot - dark mode
+        if: github.event_name == 'workflow_dispatch' && inputs.full
+        run: |
+          xcrun simctl ui "$DEVICE_ID" appearance dark
+          xcrun simctl terminate "$DEVICE_ID" com.ludens.pulse || true
+          xcrun simctl launch "$DEVICE_ID" com.ludens.pulse -demo -tab=1 -AppleLanguages "(ru)" -AppleLocale ru_RU
+          sleep 5
+          xcrun simctl io "$DEVICE_ID" screenshot "screenshot-dark.png"
+          xcrun simctl ui "$DEVICE_ID" appearance light
+          ls -lh screenshot-*.png
+
+      - name: Build unsigned IPA (for AltStore)
+        if: github.event_name == 'workflow_dispatch' && inputs.full
+        run: |
+          xcodebuild -project Pulse.xcodeproj -scheme Pulse -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO build
+          rm -rf build/Payload
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/Pulse.app build/Payload/
+          (cd build && rm -f Pulse.ipa && zip -qry Pulse.ipa Payload)
+          ls -lh build/Pulse.ipa
+
+      - name: Upload IPA
+        if: always() && github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: build/Pulse.ipa
+          if-no-files-found: ignore
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: |
+            build.log
+            uitest.log
+          if-no-files-found: ignore
+
+      - name: Upload screenshots
+        if: always() && github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshot-*.png
+          if-no-files-found: ignore
