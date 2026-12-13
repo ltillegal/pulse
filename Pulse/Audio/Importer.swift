@@ -72,19 +72,19 @@ enum Importer {
                 guard let key = item.commonKey else { continue }
                 switch key {
                 case .commonKeyTitle:
-                    if let value = try? await item.load(.stringValue), let text = value, !text.isEmpty {
+                    if let text = try? await item.load(.stringValue), !text.isEmpty {
                         title = text
                     }
                 case .commonKeyArtist:
-                    if let value = try? await item.load(.stringValue), let text = value, !text.isEmpty {
+                    if let text = try? await item.load(.stringValue), !text.isEmpty {
                         artist = text
                     }
                 case .commonKeyAlbumName:
-                    if let value = try? await item.load(.stringValue), let text = value, !text.isEmpty {
+                    if let text = try? await item.load(.stringValue), !text.isEmpty {
                         album = text
                     }
                 case .commonKeyArtwork:
-                    if let value = try? await item.load(.dataValue), let data = value {
+                    if let data = try? await item.load(.dataValue) {
                         artwork = data
                     }
                 default:
