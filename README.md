@@ -1,0 +1,60 @@
+# Pulse — iOS music player
+
+A simple Poweramp-style player: import audio files, browse the library, play with a queue,
+control it from the lock screen, collect playlists. Seven colour themes ported from LudensScope.
+
+## Features
+
+- **Import** — Files, AirDrop or Share; files are copied into the app.
+- **Library** — songs and albums, search, embedded artwork, duration.
+- **Player** — play/pause, next/previous, scrubbing, queue with "up next".
+- **Background** — keeps playing with the screen off; lock screen and headphone controls.
+- **Playlists** — create, add from the library, reorder-free simple lists.
+- **Themes** — Blue, Dark, Light, Magenta, Green, Red, Orange (same palettes as LudensScope).
+- **Languages** — English and Russian, switchable in Settings.
+
+## Requirements
+
+- macOS with Xcode 16+
+- iPhone with iOS 18+
+
+## Run
+
+```bash
+open Pulse.xcodeproj          # then pick your iPhone and press Cmd+R
+# or, from the terminal:
+./scripts/build.sh sim-run    # simulator
+./scripts/build.sh install <TEAM_ID>
+./scripts/build.sh ipa        # unsigned .ipa for AltStore
+```
+
+Bundle ID `com.ludens.pulse` can be changed in the target settings.
+
+## Structure
+
+```
+Pulse/
+├── PulseApp.swift          # entry point, model container, stores
+├── Audio/                  # importer, playback engine (queue, now playing, remote commands)
+├── Models/                 # Track, Playlist
+├── Views/                  # library, player, playlists, settings, mini player
+├── Support/                # themes (LudensScope palettes), L10n, formatting
+└── Assets.xcassets         # icon and accent colour
+```
+
+## Notes
+
+- Audio files live in the app's Documents/Tracks folder — they survive rebuilds, but deleting
+  the app removes them.
+- The player uses `AVAudioPlayer` with the `playback` audio session, so nothing stops in background.
+- Formats: whatever AVFoundation can decode (mp3, m4a, aac, wav, aiff, flac on iOS 11+).
+
+## Tests
+
+`PulseUITests` covers tabs, empty states, playlist creation, theme selection and the in-app
+language switch. Run locally:
+
+```bash
+xcodebuild test -project Pulse.xcodeproj -scheme Pulse \
+  -destination 'platform=iOS Simulator,name=iPhone 16'
+```
