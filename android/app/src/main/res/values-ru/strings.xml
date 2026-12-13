@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pulse</string>
+    <string name="library">Библиотека</string>
+    <string name="playlists">Плейлисты</string>
+    <string name="settings">Настройки</string>
+    <string name="songs">Треки</string>
+    <string name="albums">Альбомы</string>
+    <string name="search">Поиск</string>
+    <string name="import_files">Импорт файлов</string>
+    <string name="no_music">Пока нет музыки</string>
+    <string name="no_music_hint">Добавь аудиофайлы через выбор файлов.</string>
+    <string name="unknown_album">Без альбома</string>
+    <string name="tracks_count">Треков: %1$d</string>
+    <string name="play">Играть</string>
+    <string name="remove">Убрать</string>
+    <string name="new_playlist">Новый плейлист</string>
+    <string name="playlist_name">Название плейлиста</string>
+    <string name="create">Создать</string>
+    <string name="cancel">Отмена</string>
+    <string name="no_playlists">Пока нет плейлистов</string>
+    <string name="play_all">Играть всё</string>
+    <string name="empty_playlist">Пустой плейлист</string>
+    <string name="add_to_playlist">В плейлист</string>
+    <string name="up_next">Далее</string>
+    <string name="theme">Тема</string>
+    <string name="language">Язык</string>
+    <string name="system">Система</string>
+    <string name="storage">Хранилище</string>
+    <string name="tracks">Треки</string>
+    <string name="about">О приложении</string>
+    <string name="version">Версия</string>
+    <string name="imported">Импортировано треков: %1$d</string>
+    <string name="nothing_imported">Ничего не импортировано</string>
+</resources>

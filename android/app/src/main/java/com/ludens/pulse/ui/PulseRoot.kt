@@ -1,0 +1,102 @@
+package com.ludens.pulse.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.PlaylistPlay
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ludens.pulse.PulseApplication
+import com.ludens.pulse.R
+import com.ludens.pulse.playback.PlaybackViewModel
+import com.ludens.pulse.ui.theme.Palette
+import com.ludens.pulse.ui.theme.PulseTheme
+import com.ludens.pulse.ui.theme.palette
+
+@Composable
+fun PulseRoot() {
+    val context = LocalContext.current
+    val app = context.applicationContext as PulseApplication
+    val settings = app.settings
+    val player: PlaybackViewModel = viewModel()
+
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var showPlayer by rememberSaveable { mutableStateOf(false) }
+
+    PulseTheme(settings.theme) {
+        val palette = settings.theme.palette()
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(palette.bg, palette.bgBottom)))
+        ) {
+            Scaffold(
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                bottomBar = {
+                    Column {
+                        if (player.hasTrack) {
+                            MiniPlayer(
+                                player = player,
+                                palette = palette,
+                                onOpen = { showPlayer = true }
+                            )
+                        }
+                        NavigationBar(containerColor = palette.panel) {
+                            NavigationBarItem(
+                                selected = tab == 0,
+                                onClick = { tab = 0 },
+                                icon = { Icon(Icons.Filled.LibraryMusic, contentDescription = null) },
+                                label = { Text(stringResource(R.string.library)) }
+                            )
+                            NavigationBarItem(
+                                selected = tab == 1,
+                                onClick = { tab = 1 },
+                                icon = { Icon(Icons.Filled.PlaylistPlay, contentDescription = null) },
+                                label = { Text(stringResource(R.string.playlists)) }
+                            )
+                            NavigationBarItem(
+                                selected = tab == 2,
+                                onClick = { tab = 2 },
+                                icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                                label = { Text(stringResource(R.string.settings)) }
+                            )
+                        }
+                    }
+                }
+            ) { padding ->
+                Box(Modifier.padding(padding).fillMaxSize()) {
+                    when (tab) {
+                        0 -> LibraryScreen(player)
+                        1 -> PlaylistsScreen(player)
+                        else -> SettingsScreen()
+                    }
+                }
+            }
+
+            if (showPlayer && player.hasTrack) {
+                PlayerOverlay(player = player, palette = palette, onClose = { showPlayer = false })
+            }
+        }
+    }
+}

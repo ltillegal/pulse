@@ -1,0 +1,156 @@
+package com.ludens.pulse.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.ludens.pulse.R
+import com.ludens.pulse.playback.PlaybackViewModel
+import com.ludens.pulse.ui.theme.Palette
+
+@Composable
+fun PlayerOverlay(player: PlaybackViewModel, palette: Palette, onClose: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(palette.bg, palette.bgBottom)))
+    ) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = palette.text)
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Artwork(path = player.current?.artworkPath, size = 280.dp, corner = 16.dp)
+            }
+            Spacer(Modifier.height(20.dp))
+
+            Text(
+                player.current?.title.orEmpty(),
+                style = MaterialTheme.typography.titleLarge,
+                color = palette.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center
+            )
+            Text(
+                player.current?.subtitle.orEmpty(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.textDim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(Modifier.height(12.dp))
+            Slider(
+                value = player.progress,
+                onValueChange = { player.seekTo(it) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(Modifier.fillMaxWidth()) {
+                Text(formatDuration(player.positionMs), color = palette.textDim, style = MaterialTheme.typography.labelSmall)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "-" + formatDuration((player.durationMs - player.positionMs).coerceAtLeast(0)),
+                    color = palette.textDim,
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = { player.previous() }) {
+                    Icon(Icons.Filled.SkipPrevious, contentDescription = null, tint = palette.text, modifier = Modifier.size(34.dp))
+                }
+                Spacer(Modifier.size(20.dp))
+                FilledIconButton(
+                    onClick = { player.toggle() },
+                    modifier = Modifier.size(76.dp)
+                ) {
+                    Icon(
+                        if (player.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
+                Spacer(Modifier.size(20.dp))
+                IconButton(onClick = { player.next() }) {
+                    Icon(Icons.Filled.SkipNext, contentDescription = null, tint = palette.text, modifier = Modifier.size(34.dp))
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.up_next),
+                color = palette.textDim,
+                style = MaterialTheme.typography.labelMedium
+            )
+            LazyColumn(Modifier.weight(1f)) {
+                itemsIndexed(player.queue, key = { _, track -> track.id }) { index, track ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { player.play(player.queue, index) }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "${index + 1}",
+                            color = if (index == player.index) palette.accent else palette.textDim,
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Text(
+                            track.title,
+                            color = if (index == player.index) palette.accent else palette.text,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(formatDuration(track.durationMs), color = palette.textDim, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+    }
+}

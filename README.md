@@ -42,6 +42,20 @@ Pulse/
 └── Assets.xcassets         # icon and accent colour
 ```
 
+
+## Android
+
+The same app lives in [`android/`](android) — Kotlin + Jetpack Compose + Media3, same features:
+import, library with albums, queue, background playback with lock screen controls, playlists,
+seven themes, English/Russian.
+
+```bash
+export ANDROID_HOME=~/Android/Sdk
+cd android && ./gradlew assembleDebug     # app/build/outputs/apk/debug/app-debug.apk
+```
+
+Android is a secondary target: iOS gets new features first.
+
 ## Notes
 
 - Audio files live in the app's Documents/Tracks folder — they survive rebuilds, but deleting
