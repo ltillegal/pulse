@@ -176,7 +176,7 @@ private fun PlaylistDetail(playlist: PlaylistEntity, player: PlaybackViewModel, 
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Artwork(path = track.artworkPath, size = 44.dp, corner = 6.dp)
+                        Artwork(uri = track.artworkUri, size = 44.dp, corner = 6.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(track.title, color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)

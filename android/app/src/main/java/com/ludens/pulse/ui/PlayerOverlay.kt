@@ -57,7 +57,7 @@ fun PlayerOverlay(player: PlaybackViewModel, palette: Palette, onClose: () -> Un
 
             item {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Artwork(path = player.current?.artworkPath, size = 240.dp, corner = 16.dp)
+                    Artwork(uri = player.current?.artworkUri, size = 240.dp, corner = 16.dp)
                 }
             }
 

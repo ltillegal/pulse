@@ -18,7 +18,6 @@ import com.ludens.pulse.PulseApplication
 import com.ludens.pulse.data.TrackEntity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.io.File
 
 class PlaybackViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -122,17 +121,17 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
             .setArtist(track.artist)
             .setAlbumTitle(track.album)
 
-        track.artworkPath?.let { path ->
-            val file = File(path)
-            if (file.exists()) {
-                runCatching {
-                    metadata.setArtworkData(file.readBytes(), MediaMetadata.PICTURE_TYPE_FRONT_COVER)
-                }
-            }
-        }
+        track.artworkUri?.let { metadata.setArtworkUri(Uri.parse(it)) }
+
+        // CUE sheet tracks are windows inside one file.
+        val clipping = MediaItem.ClippingConfiguration.Builder()
+            .setStartPositionMs(track.startMs)
+            .apply { if (track.endMs > track.startMs) setEndPositionMs(track.endMs) }
+            .build()
 
         return MediaItem.Builder()
-            .setUri(Uri.fromFile(app.library.fileFor(track)))
+            .setUri(Uri.parse(track.uri))
+            .setClippingConfiguration(clipping)
             .setMediaMetadata(metadata.build())
             .build()
     }

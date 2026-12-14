@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [TrackEntity::class, PlaylistEntity::class, PlaylistTrackEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class PulseDatabase : RoomDatabase() {

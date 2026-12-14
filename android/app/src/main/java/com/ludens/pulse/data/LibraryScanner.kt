@@ -1,0 +1,246 @@
+package com.ludens.pulse.data
+
+import android.content.ContentUris
+import android.content.Context
+import android.net.Uri
+import android.provider.MediaStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/// Builds the library from what is already on the phone: MediaStore audio plus CUE sheets.
+/// Files are never copied into the app.
+class LibraryScanner(private val context: Context, private val dao: PulseDao) {
+
+    private data class AudioRow(
+        val uri: String,
+        val path: String,
+        val title: String,
+        val artist: String,
+        val album: String,
+        val albumId: Long,
+        val durationMs: Long
+    )
+
+    suspend fun scan(): Int = withContext(Dispatchers.IO) {
+        val audio = queryAudio()
+        val byPath = audio.associateBy { it.path }
+        val byFileName = audio.groupBy { File(it.path).name }
+        val usedPaths = mutableSetOf<String>()
+        val tracks = mutableListOf<TrackEntity>()
+
+        for (cueFile in findCueFiles()) {
+            val parsed = parseCue(cueFile, byPath, byFileName)
+            if (parsed != null) {
+                tracks += parsed.tracks
+                usedPaths += parsed.audioPath
+            }
+        }
+
+        tracks += audio
+            .filter { it.path !in usedPaths }
+            .map { row ->
+                TrackEntity(
+                    id = row.uri,
+                    uri = row.uri,
+                    title = row.title,
+                    artist = row.artist,
+                    album = row.album,
+                    durationMs = row.durationMs,
+                    artworkUri = artworkUri(row.albumId)
+                )
+            }
+
+        dao.clearTracks()
+        dao.insertAll(tracks)
+        tracks.size
+    }
+
+    private fun artworkUri(albumId: Long): String? =
+        if (albumId > 0) {
+            ContentUris.withAppendedId(Uri.parse("content://media/external/audio/albumart"), albumId).toString()
+        } else {
+            null
+        }
+
+    private fun queryAudio(): List<AudioRow> {
+        val projection = arrayOf(
+            MediaStore.Audio.Media._ID,
+            MediaStore.Audio.Media.TITLE,
+            MediaStore.Audio.Media.ARTIST,
+            MediaStore.Audio.Media.ALBUM,
+            MediaStore.Audio.Media.ALBUM_ID,
+            MediaStore.Audio.Media.DURATION,
+            MediaStore.Audio.Media.DATA
+        )
+        val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
+        val rows = mutableListOf<AudioRow>()
+
+        context.contentResolver.query(
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+            projection,
+            selection,
+            null,
+            null
+        )?.use { cursor ->
+            val idIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+            val titleIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
+            val artistIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+            val albumIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
+            val albumIdIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
+            val durationIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+            val dataIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
+
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(idIndex)
+                val path = cursor.getString(dataIndex) ?: continue
+                rows += AudioRow(
+                    uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id).toString(),
+                    path = path,
+                    title = cursor.getString(titleIndex) ?: File(path).name,
+                    artist = cursor.getString(artistIndex) ?: "",
+                    album = cursor.getString(albumIndex) ?: "",
+                    albumId = cursor.getLong(albumIdIndex),
+                    durationMs = cursor.getLong(durationIndex)
+                )
+            }
+        }
+        return rows
+    }
+
+    /// CUE files are usually indexed by MediaStore.Files; if not, fall back to a directory walk.
+    private fun findCueFiles(): List<File> {
+        val found = mutableListOf<File>()
+
+        context.contentResolver.query(
+            MediaStore.Files.getContentUri("external"),
+            arrayOf(MediaStore.Files.FileColumns._ID, MediaStore.Files.FileColumns.DATA),
+            "${MediaStore.Files.FileColumns.DATA} LIKE ?",
+            arrayOf("%.cue"),
+            null
+        )?.use { cursor ->
+            val dataIndex = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DATA)
+            while (cursor.moveToNext()) {
+                cursor.getString(dataIndex)?.let { path ->
+                    val file = File(path)
+                    if (file.exists()) found += file
+                }
+            }
+        }
+
+        if (found.isEmpty()) {
+            val roots = listOf(
+                File("/storage/emulated/0/Music"),
+                File("/storage/emulated/0/Download"),
+                File("/storage/emulated/0")
+            )
+            for (root in roots) {
+                root.listFiles()?.forEach { probe(it, found) }
+            }
+        }
+
+        return found.distinctBy { it.absolutePath }
+    }
+
+    private fun probe(file: File, found: MutableList<File>) {
+        if (!file.isDirectory) return
+        val children = file.listFiles() ?: return
+        for (child in children) {
+            if (child.isFile && child.extension.equals("cue", ignoreCase = true)) {
+                found += child
+            }
+        }
+    }
+
+    private data class ParsedCue(val audioPath: String, val tracks: List<TrackEntity>)
+
+    private fun parseCue(cue: File, byPath: Map<String, AudioRow>, byFileName: Map<String, List<AudioRow>>): ParsedCue? {
+        val text = runCatching { cue.readText() }.getOrNull() ?: return null
+
+        var albumTitle = ""
+        var albumArtist = ""
+        var audioFile = ""
+        var currentStart = -1L
+        var currentTitle = ""
+        var currentPerformer = ""
+        var currentNumber = 0
+        val entries = mutableListOf<Triple<Long, String, String>>() // start, title, performer
+        val numbers = mutableListOf<Int>()
+
+        fun flush() {
+            if (currentStart >= 0) {
+                entries += Triple(currentStart, currentTitle, currentPerformer)
+                numbers += currentNumber
+            }
+            currentStart = -1
+            currentTitle = ""
+            currentPerformer = ""
+        }
+
+        for (raw in text.lines()) {
+            val line = raw.trim()
+            when {
+                line.startsWith("FILE ", ignoreCase = true) -> {
+                    audioFile = line.substringAfter('"').substringBefore('"').ifEmpty {
+                        line.removePrefix("FILE").trim().split(" ").first()
+                    }
+                }
+                line.startsWith("TRACK ", ignoreCase = true) -> {
+                    flush()
+                    currentNumber = line.split(Regex("\\s+"))[1].toIntOrNull() ?: 0
+                }
+                line.startsWith("TITLE ", ignoreCase = true) -> {
+                    val value = line.substringAfter('"').substringBefore('"')
+                    if (currentStart >= 0 || currentNumber > 0) currentTitle = value else albumTitle = value
+                }
+                line.startsWith("PERFORMER ", ignoreCase = true) -> {
+                    val value = line.substringAfter('"').substringBefore('"')
+                    if (currentStart >= 0 || currentNumber > 0) currentPerformer = value else albumArtist = value
+                }
+                line.startsWith("INDEX 01", ignoreCase = true) -> {
+                    val stamp = line.substringAfter("INDEX 01").trim()
+                    currentStart = parseTimestamp(stamp)
+                }
+            }
+        }
+        flush()
+
+        if (entries.isEmpty() || audioFile.isEmpty()) return null
+
+        val audioPath = File(cue.parentFile, audioFile).absolutePath
+        val row = byPath[audioPath]
+            ?: byFileName[File(audioFile).name]?.firstOrNull()
+            ?: return null
+
+        val album = albumTitle.ifBlank { row.album }
+        val artist = albumArtist.ifBlank { row.artist }
+
+        val tracks = entries.mapIndexed { index, (start, title, performer) ->
+            val end = entries.getOrNull(index + 1)?.first ?: row.durationMs
+            TrackEntity(
+                id = "${row.uri}#$start",
+                uri = row.uri,
+                title = title.ifBlank { "Track ${numbers.getOrElse(index) { index + 1 }}" },
+                artist = performer.ifBlank { artist },
+                album = album,
+                durationMs = (end - start).coerceAtLeast(0),
+                artworkUri = artworkUri(row.albumId),
+                startMs = start,
+                endMs = end,
+                trackNumber = numbers.getOrElse(index) { index + 1 },
+                cueFile = cue.name
+            )
+        }
+
+        return ParsedCue(row.path, tracks)
+    }
+
+    private fun parseTimestamp(value: String): Long {
+        val parts = value.split(':')
+        if (parts.size < 2) return 0
+        val minutes = parts[0].toLongOrNull() ?: 0
+        val seconds = parts[1].toLongOrNull() ?: 0
+        val frames = parts.getOrNull(2)?.toLongOrNull() ?: 0
+        return minutes * 60_000 + seconds * 1_000 + frames * 1000 / 75
+    }
+}

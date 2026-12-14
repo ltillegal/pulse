@@ -15,8 +15,11 @@ interface PulseDao {
     @Query("SELECT * FROM tracks ORDER BY title COLLATE NOCASE")
     suspend fun tracksOnce(): List<TrackEntity>
 
-    @Insert
-    suspend fun insertTrack(track: TrackEntity): Long
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(tracks: List<TrackEntity>)
+
+    @Query("DELETE FROM tracks")
+    suspend fun clearTracks()
 
     @Query("SELECT * FROM playlists ORDER BY createdAt")
     fun playlists(): Flow<List<PlaylistEntity>>
@@ -34,10 +37,7 @@ interface PulseDao {
     suspend fun addToPlaylist(ref: PlaylistTrackEntity)
 
     @Query("DELETE FROM playlist_tracks WHERE playlistId = :playlistId AND trackId = :trackId")
-    suspend fun removeFromPlaylist(playlistId: Long, trackId: Long)
-
-    @Query("SELECT COUNT(*) FROM playlist_tracks WHERE playlistId = :playlistId")
-    fun playlistCount(playlistId: Long): Flow<Int>
+    suspend fun removeFromPlaylist(playlistId: Long, trackId: String)
 
     @Query("SELECT COUNT(*) FROM playlist_tracks WHERE playlistId = :playlistId")
     suspend fun countInPlaylist(playlistId: Long): Int

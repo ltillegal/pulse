@@ -3,19 +3,27 @@ package com.ludens.pulse.data
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
+/// A playable entry: either a whole file from MediaStore, or one track inside a CUE sheet.
 @Entity(tableName = "tracks")
 data class TrackEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val fileName: String,
+    @PrimaryKey val id: String,
+    val uri: String,
     val title: String,
     val artist: String,
     val album: String,
     val durationMs: Long,
-    val artworkPath: String? = null,
+    val artworkUri: String? = null,
+    val startMs: Long = 0,
+    val endMs: Long = 0,
+    val trackNumber: Int = 0,
+    val cueFile: String? = null,
     val addedAt: Long = System.currentTimeMillis()
 ) {
     val subtitle: String
         get() = listOf(artist, album).filter { it.isNotBlank() }.joinToString(" · ")
+
+    val isCueTrack: Boolean
+        get() = cueFile != null
 }
 
 @Entity(tableName = "playlists")
@@ -28,6 +36,6 @@ data class PlaylistEntity(
 @Entity(tableName = "playlist_tracks", primaryKeys = ["playlistId", "trackId"])
 data class PlaylistTrackEntity(
     val playlistId: Long,
-    val trackId: Long,
+    val trackId: String,
     val position: Int
 )

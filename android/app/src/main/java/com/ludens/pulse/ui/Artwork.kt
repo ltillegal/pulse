@@ -15,10 +15,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import java.io.File
 
 @Composable
-fun Artwork(path: String?, size: Dp, corner: Dp = 8.dp) {
+fun Artwork(uri: String?, size: Dp, corner: Dp = 8.dp) {
     val shape = RoundedCornerShape(corner)
     Box(
         modifier = Modifier
@@ -26,10 +25,9 @@ fun Artwork(path: String?, size: Dp, corner: Dp = 8.dp) {
             .clip(shape),
         contentAlignment = Alignment.Center
     ) {
-        val file = path?.let { File(it) }
-        if (file != null && file.exists()) {
+        if (uri != null) {
             AsyncImage(
-                model = file,
+                model = uri,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(size)

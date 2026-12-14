@@ -7,9 +7,9 @@
     <string name="songs">Songs</string>
     <string name="albums">Albums</string>
     <string name="search">Search</string>
-    <string name="import_files">Import files</string>
+    <string name="import_files">Scan library</string>
     <string name="no_music">No music yet</string>
-    <string name="no_music_hint">Add audio files from the file picker.</string>
+    <string name="no_music_hint">Music is read from your phone and SD card.</string>
     <string name="unknown_album">Unknown album</string>
     <string name="tracks_count">%1$d tracks</string>
     <string name="play">Play</string>
@@ -33,4 +33,7 @@
     <string name="imported">Imported %1$d tracks</string>
     <string name="nothing_imported">Nothing was imported</string>
     <string name="playlist_default_name">Playlist %1$d</string>
+    <string name="scan_library">Scan library</string>
+    <string name="scan_found">Found %1$d tracks</string>
+    <string name="permission_needed">Storage access is required to read music</string>
 </resources>

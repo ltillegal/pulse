@@ -1,5 +1,8 @@
 package com.ludens.pulse.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,11 +26,11 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +40,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,11 +50,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ludens.pulse.PulseApplication
 import com.ludens.pulse.R
@@ -58,6 +62,7 @@ import com.ludens.pulse.data.PlaylistEntity
 import com.ludens.pulse.data.PlaylistTrackEntity
 import com.ludens.pulse.data.TrackEntity
 import com.ludens.pulse.playback.PlaybackViewModel
+import com.ludens.pulse.ui.theme.Palette
 import com.ludens.pulse.ui.theme.palette
 import kotlinx.coroutines.launch
 
@@ -70,10 +75,54 @@ fun LibraryScreen(player: PlaybackViewModel) {
     val tracks by app.database.dao().tracks().collectAsStateWithLifecycle(initialValue = emptyList())
     val playlists by app.database.dao().playlists().collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
-    var addTarget by remember { mutableStateOf<TrackEntity?>(null) }
 
     var query by rememberSaveable { mutableStateOf("") }
     var mode by rememberSaveable { mutableIntStateOf(0) }
+    var addTarget by remember { mutableStateOf<TrackEntity?>(null) }
+    var scanning by remember { mutableStateOf(false) }
+
+    fun hasPermission(): Boolean {
+        val permission = if (Build.VERSION.SDK_INT >= 33) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        return ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+    }
+
+    fun scan() {
+        if (!hasPermission()) return
+        if (scanning) return
+        scope.launch {
+            scanning = true
+            val count = app.scanner.scan()
+            scanning = false
+            Toast.makeText(context, context.getString(R.string.scan_found, count), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            scan()
+        } else {
+            Toast.makeText(context, context.getString(R.string.permission_needed), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    fun requestScan() {
+        val permission = if (Build.VERSION.SDK_INT >= 33) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        if (hasPermission()) scan() else permissionLauncher.launch(permission)
+    }
+
+    LaunchedEffect(Unit) {
+        if (tracks.isEmpty() && hasPermission()) scan()
+    }
 
     val filtered = remember(tracks, query) {
         val needle = query.trim().lowercase()
@@ -81,22 +130,6 @@ fun LibraryScreen(player: PlaybackViewModel) {
             it.title.lowercase().contains(needle) ||
                 it.artist.lowercase().contains(needle) ||
                 it.album.lowercase().contains(needle)
-        }
-    }
-
-    val importer = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenMultipleDocuments()
-    ) { uris ->
-        if (uris.isNotEmpty()) {
-            scope.launch {
-                val count = app.library.import(uris)
-                val message = if (count > 0) {
-                    context.getString(R.string.imported, count)
-                } else {
-                    context.getString(R.string.nothing_imported)
-                }
-                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-            }
         }
     }
 
@@ -122,8 +155,16 @@ fun LibraryScreen(player: PlaybackViewModel) {
                 modifier = Modifier.weight(1f)
             )
             Spacer(Modifier.width(8.dp))
-            IconButton(onClick = { importer.launch(arrayOf("audio/*")) }) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.import_files), tint = palette.accent)
+            if (scanning) {
+                CircularProgressIndicator(
+                    color = palette.accent,
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(24.dp)
+                )
+            } else {
+                IconButton(onClick = { requestScan() }) {
+                    Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.scan_library), tint = palette.accent)
+                }
             }
         }
 
@@ -140,7 +181,7 @@ fun LibraryScreen(player: PlaybackViewModel) {
 
         Box(Modifier.weight(1f)) {
             when {
-                tracks.isEmpty() -> EmptyLibrary { importer.launch(arrayOf("audio/*")) }
+                tracks.isEmpty() -> EmptyLibrary { requestScan() }
                 mode == 0 -> SongsList(
                     tracks = filtered,
                     palette = palette,
@@ -221,7 +262,7 @@ private fun AddToPlaylistDialog(
 }
 
 @Composable
-private fun EmptyLibrary(onImport: () -> Unit) {
+private fun EmptyLibrary(onScan: () -> Unit) {
     val palette = (androidx.compose.ui.platform.LocalContext.current.applicationContext as PulseApplication)
         .settings.theme.palette()
 
@@ -236,7 +277,7 @@ private fun EmptyLibrary(onImport: () -> Unit) {
         Spacer(Modifier.height(4.dp))
         Text(stringResource(R.string.no_music_hint), color = palette.textDim, style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onImport) { Text(stringResource(R.string.import_files)) }
+        Button(onClick = onScan) { Text(stringResource(R.string.scan_library)) }
     }
 }
 
@@ -244,7 +285,7 @@ private fun EmptyLibrary(onImport: () -> Unit) {
 @Composable
 private fun SongsList(
     tracks: List<TrackEntity>,
-    palette: com.ludens.pulse.ui.theme.Palette,
+    palette: Palette,
     onPlay: (Int) -> Unit,
     onLongPress: (TrackEntity) -> Unit
 ) {
@@ -257,7 +298,7 @@ private fun SongsList(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Artwork(path = track.artworkPath, size = 44.dp, corner = 6.dp)
+                Artwork(uri = track.artworkUri, size = 44.dp, corner = 6.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -267,9 +308,10 @@ private fun SongsList(
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodyMedium
                     )
-                    if (track.subtitle.isNotBlank()) {
+                    val subtitle = if (track.isCueTrack) "CUE · ${track.subtitle}" else track.subtitle
+                    if (subtitle.isNotBlank()) {
                         Text(
-                            track.subtitle,
+                            subtitle,
                             color = palette.textDim,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -302,7 +344,7 @@ private fun AlbumsGrid(tracks: List<TrackEntity>, onPlay: (List<TrackEntity>) ->
         items(albums, key = { it.first }) { (name, albumTracks) ->
             Column(Modifier.clickable { onPlay(albumTracks) }) {
                 Artwork(
-                    path = albumTracks.firstOrNull { it.artworkPath != null }?.artworkPath,
+                    uri = albumTracks.firstOrNull { it.artworkUri != null }?.artworkUri,
                     size = 160.dp,
                     corner = 10.dp
                 )

@@ -39,7 +39,7 @@ fun MiniPlayer(player: PlaybackViewModel, palette: Palette, onOpen: () -> Unit) 
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Artwork(path = player.current?.artworkPath, size = 38.dp, corner = 6.dp)
+                Artwork(uri = player.current?.artworkUri, size = 38.dp, corner = 6.dp)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(

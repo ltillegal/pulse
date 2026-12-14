@@ -7,9 +7,9 @@
     <string name="songs">Треки</string>
     <string name="albums">Альбомы</string>
     <string name="search">Поиск</string>
-    <string name="import_files">Импорт файлов</string>
+    <string name="import_files">Обновить библиотеку</string>
     <string name="no_music">Пока нет музыки</string>
-    <string name="no_music_hint">Добавь аудиофайлы через выбор файлов.</string>
+    <string name="no_music_hint">Музыка читается из памяти телефона и SD-карты.</string>
     <string name="unknown_album">Без альбома</string>
     <string name="tracks_count">Треков: %1$d</string>
     <string name="play">Играть</string>
@@ -33,4 +33,7 @@
     <string name="imported">Импортировано треков: %1$d</string>
     <string name="nothing_imported">Ничего не импортировано</string>
     <string name="playlist_default_name">Плейлист %1$d</string>
+    <string name="scan_library">Обновить библиотеку</string>
+    <string name="scan_found">Найдено треков: %1$d</string>
+    <string name="permission_needed">Нужен доступ к памяти, чтобы читать музыку</string>
 </resources>
