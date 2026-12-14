@@ -9,7 +9,7 @@ final class Track {
     var artist: String
     var album: String
     var duration: Double
-    var artwork: Data?
+    @Attribute(.externalStorage) var artwork: Data?
     var addedAt: Date
     var playCount: Int = 0
     var lastPlayedAt: Date?

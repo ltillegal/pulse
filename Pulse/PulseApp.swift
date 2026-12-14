@@ -125,6 +125,24 @@ struct PulseApp: App {
             }
         }
 
+        // Debug-only: a track with embedded artwork for storage-mode checks.
+        if ProcessInfo.processInfo.arguments.contains("-seed-artwork") {
+            let context = container.mainContext
+            let existing = (try? context.fetch(FetchDescriptor<Track>())) ?? []
+            if !existing.contains(where: { $0.title == "Artwork Seed" }) {
+                let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+                let track = Track(fileName: "seed-artwork.png", title: "Artwork Seed", artist: "Ludens",
+                                  album: "Art", duration: 60, artwork: Data(base64Encoded: png))
+                context.insert(track)
+            }
+            if !existing.contains(where: { $0.title == "Artwork Big" }) {
+                let big = Track(fileName: "seed-artwork-big.png", title: "Artwork Big", artist: "Ludens",
+                                album: "Art", duration: 60, artwork: Data(repeating: 0xAB, count: 200_000))
+                context.insert(big)
+            }
+            try? context.save()
+        }
+
         // Debug-only: an old-style playlist (ordered ids, no items) to exercise PlaylistMigration.
         if ProcessInfo.processInfo.arguments.contains("-seed-legacy-playlist") {
             let context = container.mainContext
