@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.QueueMusic
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
@@ -28,7 +29,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -59,8 +65,24 @@ fun PlayerOverlay(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = onOpenQueue) {
-                        Icon(Icons.Filled.QueueMusic, contentDescription = stringResource(R.string.queue), tint = palette.textDim)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onOpenQueue) {
+                            Icon(Icons.Filled.QueueMusic, contentDescription = stringResource(R.string.queue), tint = palette.textDim)
+                        }
+                        var showEqualizer by remember { mutableStateOf(false) }
+                        IconButton(onClick = { showEqualizer = true }) {
+                            Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.equalizer), tint = palette.textDim)
+                        }
+                        if (showEqualizer) {
+                            androidx.compose.material3.AlertDialog(
+                                onDismissRequest = { showEqualizer = false },
+                                title = { Text(stringResource(R.string.equalizer)) },
+                                text = { EqualizerPanel(palette) },
+                                confirmButton = {
+                                    TextButton(onClick = { showEqualizer = false }) { Text(stringResource(R.string.close)) }
+                                }
+                            )
+                        }
                     }
                     IconButton(onClick = onClose) {
                         Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = palette.text)

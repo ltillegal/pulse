@@ -7,12 +7,16 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 
 class PlaybackService : MediaSessionService() {
+    private var audioSessionId = 0
     private var mediaSession: MediaSession? = null
 
     override fun onCreate() {
         super.onCreate()
 
+        audioSessionId = (getSystemService(android.media.AudioManager::class.java)).generateAudioSessionId()
+
         val player = ExoPlayer.Builder(this).build().apply {
+            setAudioSessionId(audioSessionId)
             setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -23,6 +27,7 @@ class PlaybackService : MediaSessionService() {
             setHandleAudioBecomingNoisy(true)
         }
 
+        EqualizerManager.attach(this, audioSessionId)
         mediaSession = MediaSession.Builder(this, player).build()
     }
 

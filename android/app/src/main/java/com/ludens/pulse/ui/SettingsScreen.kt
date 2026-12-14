@@ -182,6 +182,13 @@ fun SettingsScreen() {
         }
 
         item {
+            SectionTitle(stringResource(R.string.equalizer), palette.textDim)
+        }
+        item {
+            EqualizerPanel(palette)
+        }
+
+        item {
             SectionTitle(stringResource(R.string.updates), palette.textDim)
         }
         item {

@@ -91,4 +91,8 @@
     <string name="move_up">بالا</string>
     <string name="move_down">پایین</string>
     <string name="imported_count">%1$d از %2$d وارد شد</string>
+    <string name="equalizer">اکولایزر</string>
+    <string name="eq_unavailable">اکولایزر در این دستگاه در دسترس نیست</string>
+    <string name="eq_reset">بازنشانی</string>
+    <string name="close">بستن</string>
 </resources>

@@ -64,6 +64,7 @@ object CompatPlayback {
             )
             created.setDataSource(context, Uri.parse(track.uri))
             created.setOnPreparedListener { prepared ->
+                runCatching { EqualizerManager.attach(context, prepared.audioSessionId) }
                 if (track.startMs > 0) prepared.seekTo(track.startMs.toInt())
                 prepared.start()
                 val span = if (track.endMs > track.startMs) track.endMs - track.startMs else 0L
