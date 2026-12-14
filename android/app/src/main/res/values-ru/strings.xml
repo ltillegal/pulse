@@ -36,4 +36,14 @@
     <string name="scan_library">Обновить библиотеку</string>
     <string name="scan_found">Найдено треков: %1$d</string>
     <string name="permission_needed">Нужен доступ к памяти, чтобы читать музыку</string>
+    <string name="updates">Обновления</string>
+    <string name="check_updates">Проверить обновления</string>
+    <string name="checking">Проверяем…</string>
+    <string name="up_to_date">У вас последняя версия</string>
+    <string name="update_available">Доступно обновление: %1$s</string>
+    <string name="update_button">Обновить</string>
+    <string name="downloading">Скачиваем обновление…</string>
+    <string name="update_failed">Не удалось проверить обновления</string>
+    <string name="install_permission">Разрешите Pulse устанавливать обновления</string>
+    <string name="download_failed">Не удалось скачать обновление</string>
 </resources>

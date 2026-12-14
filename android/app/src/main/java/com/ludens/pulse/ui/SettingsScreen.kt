@@ -19,10 +19,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Button
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,9 +33,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import android.widget.Toast
 import com.ludens.pulse.PulseApplication
 import com.ludens.pulse.R
 import com.ludens.pulse.data.AppTheme
+import com.ludens.pulse.data.UpdateCenter
 import com.ludens.pulse.ui.theme.palette
 import java.util.Locale
 
@@ -48,6 +53,8 @@ fun SettingsScreen() {
 
     val tracks by app.database.dao().tracks().collectAsStateWithLifecycle(initialValue = emptyList())
     val playlists by app.database.dao().playlists().collectAsStateWithLifecycle(initialValue = emptyList())
+    val updateState by UpdateCenter.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
 
     LazyColumn(Modifier.fillMaxSize().padding(16.dp)) {
         item {
@@ -109,6 +116,53 @@ fun SettingsScreen() {
             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 Text(stringResource(R.string.playlists), color = palette.text, modifier = Modifier.weight(1f))
                 Text(playlists.size.toString(), color = palette.textDim)
+            }
+        }
+
+        item {
+            SectionTitle(stringResource(R.string.updates), palette.textDim)
+        }
+        item {
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Row(Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.version), color = palette.text, modifier = Modifier.weight(1f))
+                    Text(versionName(app), color = palette.textDim)
+                }
+
+                val status = when (val state = updateState) {
+                    is UpdateCenter.State.Available -> stringResource(R.string.update_available, state.info.versionName)
+                    UpdateCenter.State.UpToDate -> stringResource(R.string.up_to_date)
+                    UpdateCenter.State.Checking -> stringResource(R.string.checking)
+                    UpdateCenter.State.Downloading -> stringResource(R.string.downloading)
+                    is UpdateCenter.State.Failed -> stringResource(R.string.update_failed)
+                    else -> ""
+                }
+                if (status.isNotEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(status, color = palette.textDim, style = MaterialTheme.typography.labelSmall)
+                }
+
+                Spacer(Modifier.height(10.dp))
+                val available = updateState as? UpdateCenter.State.Available
+                if (available != null) {
+                    Button(onClick = {
+                        if (!UpdateCenter.canInstall(context)) {
+                            UpdateCenter.requestInstallPermission(context)
+                            Toast.makeText(context, context.getString(R.string.install_permission), Toast.LENGTH_LONG).show()
+                        } else {
+                            scope.launch { UpdateCenter.downloadAndInstall(context, available.info) }
+                        }
+                    }) {
+                        Text(stringResource(R.string.update_button))
+                    }
+                } else {
+                    Button(
+                        onClick = { scope.launch { UpdateCenter.check(force = true) } },
+                        enabled = updateState != UpdateCenter.State.Checking && updateState != UpdateCenter.State.Downloading
+                    ) {
+                        Text(stringResource(R.string.check_updates))
+                    }
+                }
             }
         }
 

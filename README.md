@@ -56,6 +56,13 @@ cd android && ./gradlew assembleDebug     # app/build/outputs/apk/debug/app-debu
 
 Android is a secondary target: iOS gets new features first.
 
+### Updates
+
+The app checks `https://raw.githubusercontent.com/ltillegal/pulse-builds/main/latest.json`
+on launch (and from Settings → Updates). If a newer `versionCode` is published, the
+**Update** button downloads the APK and opens the system installer. Builds live in the
+public [pulse-builds](https://github.com/ltillegal/pulse-builds) repository; the source stays private.
+
 | Library | Player | Themes |
 |---|---|---|
 | ![Android library](Screenshots/android-library.jpg) | ![Android player](Screenshots/android-player.jpg) | ![Android themes](Screenshots/android-themes.jpg) |
