@@ -83,4 +83,12 @@
     <string name="clear_selection">Снять</string>
     <string name="add_selected_to_playlist">В плейлист</string>
     <string name="play_selected">Играть</string>
+    <string name="queue">Очередь</string>
+    <string name="queue_empty">Очередь пуста</string>
+    <string name="rename">Переименовать</string>
+    <string name="delete">Удалить</string>
+    <string name="import_playlist">Импорт .m3u</string>
+    <string name="move_up">Выше</string>
+    <string name="move_down">Ниже</string>
+    <string name="imported_count">Импортировано %1$d из %2$d</string>
 </resources>

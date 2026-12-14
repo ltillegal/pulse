@@ -44,6 +44,7 @@ fun PulseRoot() {
 
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var showPlayer by rememberSaveable { mutableStateOf(false) }
+    var showQueue by rememberSaveable { mutableStateOf(false) }
 
     val openRequest = app.openRequest
     LaunchedEffect(openRequest) {
@@ -116,7 +117,16 @@ fun PulseRoot() {
             }
 
             if (showPlayer && player.hasTrack) {
-                PlayerOverlay(player = player, palette = palette, onClose = { showPlayer = false })
+                if (showQueue) {
+                    QueueOverlay(player = player, palette = palette, onClose = { showQueue = false })
+                } else {
+                    PlayerOverlay(
+                        player = player,
+                        palette = palette,
+                        onClose = { showPlayer = false },
+                        onOpenQueue = { showQueue = true }
+                    )
+                }
             }
         }
     }

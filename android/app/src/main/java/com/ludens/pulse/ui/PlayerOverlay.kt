@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
@@ -40,7 +41,12 @@ import com.ludens.pulse.playback.PlaybackViewModel
 import com.ludens.pulse.ui.theme.Palette
 
 @Composable
-fun PlayerOverlay(player: PlaybackViewModel, palette: Palette, onClose: () -> Unit) {
+fun PlayerOverlay(
+    player: PlaybackViewModel,
+    palette: Palette,
+    onClose: () -> Unit,
+    onOpenQueue: () -> Unit = {}
+) {
     Box(
         Modifier
             .fillMaxSize()
@@ -48,7 +54,14 @@ fun PlayerOverlay(player: PlaybackViewModel, palette: Palette, onClose: () -> Un
     ) {
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
             item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onOpenQueue) {
+                        Icon(Icons.Filled.QueueMusic, contentDescription = stringResource(R.string.queue), tint = palette.textDim)
+                    }
                     IconButton(onClick = onClose) {
                         Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = palette.text)
                     }

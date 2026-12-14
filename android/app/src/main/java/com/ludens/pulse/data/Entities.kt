@@ -8,6 +8,7 @@ import androidx.room.PrimaryKey
 data class TrackEntity(
     @PrimaryKey val id: String,
     val uri: String,
+    val path: String = "",
     val title: String,
     val artist: String,
     val album: String,

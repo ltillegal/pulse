@@ -49,6 +49,7 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
                 TrackEntity(
                     id = row.uri,
                     uri = row.uri,
+                    path = row.path,
                     title = row.title,
                     artist = row.artist,
                     album = row.album,

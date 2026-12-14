@@ -83,4 +83,12 @@
     <string name="clear_selection">Clear</string>
     <string name="add_selected_to_playlist">Add to playlist</string>
     <string name="play_selected">Play</string>
+    <string name="queue">Queue</string>
+    <string name="queue_empty">Queue is empty</string>
+    <string name="rename">Rename</string>
+    <string name="delete">Delete</string>
+    <string name="import_playlist">Import .m3u</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="imported_count">Imported %1$d of %2$d</string>
 </resources>

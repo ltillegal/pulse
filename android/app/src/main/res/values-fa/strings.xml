@@ -83,4 +83,12 @@
     <string name="clear_selection">پاک کردن</string>
     <string name="add_selected_to_playlist">افزودن به پخش‌لیست</string>
     <string name="play_selected">پخش</string>
+    <string name="queue">صف پخش</string>
+    <string name="queue_empty">صف خالی است</string>
+    <string name="rename">تغییر نام</string>
+    <string name="delete">حذف</string>
+    <string name="import_playlist">ورود m3u.</string>
+    <string name="move_up">بالا</string>
+    <string name="move_down">پایین</string>
+    <string name="imported_count">%1$d از %2$d وارد شد</string>
 </resources>
