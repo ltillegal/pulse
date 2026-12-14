@@ -3,9 +3,13 @@ package com.ludens.pulse.playback
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
@@ -44,15 +48,40 @@ object CompatPlayback {
     private var appContext: Context? = null
     private var current: TrackEntity? = null
     private var onFinished: (() -> Unit)? = null
+    private var onPrevious: (() -> Unit)? = null
     private var volume = 1f
+    private var focusRequest: AudioFocusRequest? = null
+    private var noisyRegistered = false
+
+    private val noisyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY && _state.value.playing) {
+                toggle()
+            }
+        }
+    }
+
+    private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+            if (_state.value.playing) toggle()
+        }
+    }
     private val handler = Handler(Looper.getMainLooper())
     private val endRunnable = Runnable { finish(advance = true) }
 
-    fun start(context: Context, track: TrackEntity, onFinished: () -> Unit) {
+    fun start(
+        context: Context,
+        track: TrackEntity,
+        onFinished: () -> Unit,
+        onPrevious: (() -> Unit)? = null
+    ) {
         stop()
         appContext = context.applicationContext
         current = track
         this.onFinished = onFinished
+        this.onPrevious = onPrevious
+        requestFocus()
+        registerNoisy()
 
         val created = MediaPlayer()
         player = created
@@ -108,11 +137,22 @@ object CompatPlayback {
         val target = (track.startMs + positionMs).coerceAtLeast(0)
         runCatching { active.seekTo(target.toInt()) }
         _state.value = _state.value.copy(positionMs = positionMs)
+
+        // Re-arm the CUE window end after a seek.
+        handler.removeCallbacks(endRunnable)
+        val span = if (track.endMs > track.startMs) track.endMs - track.startMs else 0L
+        if (span > 0) {
+            val remaining = (span - positionMs).coerceAtLeast(0)
+            handler.postDelayed(endRunnable, remaining)
+        }
         current?.let { publish(it) }
     }
 
     fun stop() {
         handler.removeCallbacks(endRunnable)
+        abandonFocus()
+        unregisterNoisy()
+        onPrevious = null
         player?.let { active ->
             runCatching {
                 active.setOnPreparedListener(null)
@@ -150,6 +190,49 @@ object CompatPlayback {
                 positionMs = (active.currentPosition - offset).coerceAtLeast(0)
             )
         }
+    }
+
+    private fun requestFocus() {
+        val context = appContext ?: return
+        val manager = context.getSystemService(AudioManager::class.java) ?: return
+        val attributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+            .build()
+        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(attributes)
+            .setOnAudioFocusChangeListener(focusListener)
+            .build()
+        focusRequest = request
+        runCatching { manager.requestAudioFocus(request) }
+    }
+
+    private fun abandonFocus() {
+        val context = appContext ?: return
+        val manager = context.getSystemService(AudioManager::class.java) ?: return
+        focusRequest?.let { request -> runCatching { manager.abandonAudioFocusRequest(request) } }
+        focusRequest = null
+    }
+
+    private fun registerNoisy() {
+        val context = appContext ?: return
+        if (noisyRegistered) return
+        runCatching {
+            androidx.core.content.ContextCompat.registerReceiver(
+                context,
+                noisyReceiver,
+                IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            noisyRegistered = true
+        }
+    }
+
+    private fun unregisterNoisy() {
+        val context = appContext ?: return
+        if (!noisyRegistered) return
+        runCatching { context.unregisterReceiver(noisyReceiver) }
+        noisyRegistered = false
     }
 
     private fun finish(advance: Boolean) {
@@ -210,10 +293,14 @@ object CompatPlayback {
             override fun onPause() { if (_state.value.playing) toggle() }
             override fun onStop() { stop() }
             override fun onSkipToNext() { finish(advance = true) }
-            override fun onSkipToPrevious() { finish(advance = true) }
+            override fun onSkipToPrevious() {
+                val previous = onPrevious
+                stop()
+                previous?.invoke()
+            }
             override fun onSeekTo(pos: Long) {
-                val track = current ?: return
-                seekTo((pos - track.startMs).coerceAtLeast(0))
+                // pos is already relative to the CUE window start.
+                seekTo(pos.coerceAtLeast(0))
             }
         })
         created.isActive = true

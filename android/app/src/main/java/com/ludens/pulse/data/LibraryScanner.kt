@@ -65,9 +65,28 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
                 )
             }
 
-        dao.clearTracks()
-        dao.insertAll(tracks)
-        tracks.size
+        // Keep play statistics and "added" dates across rescans.
+        val existing = dao.tracksOnce().associateBy { it.id }
+        val merged = tracks.map { fresh ->
+            val old = existing[fresh.id]
+            if (old == null) {
+                fresh
+            } else {
+                fresh.copy(
+                    playCount = old.playCount,
+                    lastPlayedAt = old.lastPlayedAt,
+                    addedAt = old.addedAt,
+                    artworkUri = fresh.artworkUri ?: old.artworkUri
+                )
+            }
+        }
+        val newIds = merged.map { it.id }.toSet()
+
+        dao.updateAll(merged.filter { it.id in existing })
+        dao.insertAll(merged.filter { it.id !in existing })
+        existing.keys.filter { it !in newIds }.forEach { dao.deleteTrack(it) }
+
+        merged.size
     }
 
     /// Reads sample rate and bit depth out of a FLAC STREAMINFO block.

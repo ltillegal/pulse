@@ -77,9 +77,10 @@ struct PulseApp: App {
             // Schema changed (cue tracks need their own identity): start with a fresh store.
             let store = URL.applicationSupportDirectory.appendingPathComponent("default.store")
             try? FileManager.default.removeItem(at: store)
-            do {
-                container = try ModelContainer(for: Track.self, Playlist.self, configurations: configuration)
-            } catch {
+            let memory = ModelConfiguration(isStoredInMemoryOnly: true)
+            if let fallback = try? ModelContainer(for: Track.self, Playlist.self, configurations: memory) {
+                container = fallback
+            } else {
                 fatalError("Could not open the library: \(error.localizedDescription)")
             }
         }
@@ -91,7 +92,8 @@ struct PulseApp: App {
         }
 
         // Debug-only seed so screenshots and tests can show a populated library.
-        if ProcessInfo.processInfo.arguments.contains("-seed-library") {
+        if ProcessInfo.processInfo.arguments.contains("-seed-library")
+            || ProcessInfo.processInfo.arguments.contains("-demo") {
             let context = container.mainContext
             let existing = (try? context.fetch(FetchDescriptor<Track>())) ?? []
             if existing.isEmpty {

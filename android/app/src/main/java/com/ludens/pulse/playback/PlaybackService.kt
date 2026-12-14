@@ -41,6 +41,8 @@ class PlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onDestroy() {
+        runCatching { Spectrum.stop() }
+        runCatching { EqualizerManager.release() }
         mediaSession?.run {
             player.release()
             release()

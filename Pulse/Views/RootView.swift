@@ -5,7 +5,15 @@ struct RootView: View {
     @EnvironmentObject private var player: PlayerEngine
     @EnvironmentObject private var themeStore: ThemeStore
 
-    @State private var tab = 0
+    @State private var tab = RootView.initialTab
+
+    private static var initialTab: Int {
+        if let argument = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("-tab=") }),
+           let value = Int(argument.dropFirst("-tab=".count)) {
+            return value
+        }
+        return 0
+    }
     @State private var showingPlayer = false
 
     private var theme: Palette { themeStore.theme.palette }

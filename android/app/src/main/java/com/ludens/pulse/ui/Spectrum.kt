@@ -121,6 +121,12 @@ object Spectrum {
         }
     }
 
+    /// Stops the analysis loop (service stopped) while keeping the last frame.
+    fun stop() {
+        loop?.cancel()
+        loop = null
+    }
+
     fun release() {
         loop?.cancel()
         loop = null

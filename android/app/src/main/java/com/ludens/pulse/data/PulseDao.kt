@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -23,6 +24,12 @@ interface PulseDao {
 
     @Query("DELETE FROM tracks")
     suspend fun clearTracks()
+
+    @Update
+    suspend fun updateAll(tracks: List<TrackEntity>)
+
+    @Query("DELETE FROM tracks WHERE id = :id")
+    suspend fun deleteTrack(id: String)
 
     @Query("UPDATE tracks SET playCount = playCount + 1, lastPlayedAt = :timestamp WHERE id = :id")
     suspend fun markPlayed(id: String, timestamp: Long)

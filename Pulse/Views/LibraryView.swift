@@ -252,7 +252,11 @@ struct LibraryView: View {
     }
 
     private func handleImport(_ result: Result<[URL], Error>) {
-        guard case .success(let urls) = result, !urls.isEmpty else { return }
+        guard case .success(let urls) = result else {
+            importedMessage = L10n.t("Import failed")
+            return
+        }
+        guard !urls.isEmpty else { return }
         Task {
             let count = await Importer.importFiles(urls, context: context)
             importedMessage = count > 0

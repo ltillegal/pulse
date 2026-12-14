@@ -66,7 +66,13 @@ enum Importer {
             added += await importCue(entry, context: context)
         }
 
-        try? context.save()
+        do {
+            try context.save()
+        } catch {
+            // Do not claim success when the store rejected the import.
+            context.rollback()
+            return 0
+        }
         return added
     }
 

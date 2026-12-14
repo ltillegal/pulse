@@ -2,6 +2,7 @@ package com.ludens.pulse.data
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -13,13 +14,15 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
+import java.security.MessageDigest
 import java.net.URL
 
 data class UpdateInfo(
     val versionCode: Int,
     val versionName: String,
     val apkUrl: String,
-    val notes: String
+    val notes: String,
+    val sha256: String
 )
 
 /// Checks a small public manifest and installs the APK it points to.
@@ -56,9 +59,46 @@ object UpdateCenter {
             _state.value = State.Failed("")
             return
         }
+        // Refuse an APK whose digest or signing certificate does not match the manifest/current app.
+        if (!verifyChecksum(file, info.sha256)) {
+            file.delete()
+            _state.value = State.Failed("")
+            return
+        }
+        if (!sameSigner(context, file)) {
+            file.delete()
+            _state.value = State.Failed("")
+            return
+        }
         _state.value = State.Available(info)
         install(context, file)
     }
+
+    private fun verifyChecksum(file: File, expected: String): Boolean {
+        if (expected.length != 64) return false
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read <= 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        val actual = digest.digest().joinToString("") { "%02x".format(it) }
+        return actual.equals(expected, ignoreCase = true)
+    }
+
+    private fun sameSigner(context: Context, file: File): Boolean = runCatching {
+        val archive = context.packageManager.getPackageArchiveInfo(
+            file.absolutePath,
+            PackageManager.GET_SIGNATURES
+        ) ?: return false
+        val current = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
+        val archiveSignatures = archive.signatures?.map { it.toByteArray().toList() }?.toSet() ?: return false
+        val currentSignatures = current.signatures?.map { it.toByteArray().toList() }?.toSet() ?: return false
+        archiveSignatures == currentSignatures
+    }.getOrDefault(false)
 
     fun canInstall(context: Context): Boolean =
         Build.VERSION.SDK_INT < 26 || context.packageManager.canRequestPackageInstalls()
@@ -84,7 +124,8 @@ object UpdateCenter {
                 versionCode = json.getInt("versionCode"),
                 versionName = json.getString("versionName"),
                 apkUrl = json.getString("apkUrl"),
-                notes = json.optString("notes", "")
+                notes = json.optString("notes", ""),
+                sha256 = json.optString("sha256", "")
             )
         } finally {
             connection.disconnect()

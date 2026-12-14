@@ -49,6 +49,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
 
     private val compatActive: Boolean get() = CompatPlayback.state.value.active
+    private var pendingOpen: Uri? = null
 
     /// Fade-in at the start of a track; the fade-out is computed from the remaining time.
     private fun fadeFactor(): Float {
@@ -98,6 +99,8 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                     }
 
                     override fun onPlayerError(error: PlaybackException) {
+                        // ExoPlayer is done with this item; the fallback takes over.
+                        runCatching { mediaController.stop() }
                         startCompat()
                     }
 
@@ -117,6 +120,10 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                         }
                     }
                 })
+                pendingOpen?.let { uri ->
+                    pendingOpen = null
+                    openUri(uri)
+                }
             }
         }, MoreExecutors.directExecutor())
 
@@ -144,12 +151,21 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
     /// Plays a file handed over by another app.
     fun playUri(uri: String, title: String?) {
+        if (controller == null) {
+            pendingOpen = Uri.parse(uri)
+            return
+        }
+        openUri(Uri.parse(uri), title)
+    }
+
+    private fun openUri(uri: Uri, title: String? = null) {
+        val text = uri.toString()
         viewModelScope.launch {
-            val stored = runCatching { app.database.dao().trackByUri(uri) }.getOrNull()
+            val stored = runCatching { app.database.dao().trackByUri(text) }.getOrNull()
             val track = stored ?: TrackEntity(
-                id = uri,
-                uri = uri,
-                title = title ?: uri.substringAfterLast('/'),
+                id = text,
+                uri = text,
+                title = title ?: text.substringAfterLast('/'),
                 artist = "",
                 album = "",
                 durationMs = 0
@@ -167,6 +183,8 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         queue = tracks
         index = startIndex.coerceIn(0, tracks.lastIndex)
         current = queue.getOrNull(index)
+        positionMs = 0
+        durationMs = current?.durationMs ?: 0
         fadeInStartedAt = System.currentTimeMillis()
 
         val items = tracks.map { track -> mediaItem(track) }
@@ -216,12 +234,15 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     /// ExoPlayer cannot read APE/WMA: hand those files to the platform player.
     private fun startCompat() {
         val track = current ?: return
-        CompatPlayback.start(app, track) { next() }
+        CompatPlayback.start(app, track, onFinished = { next() }, onPrevious = { previous() })
         isPlaying = false
     }
 
     override fun onCleared() {
         CompatPlayback.stop()
+        controller?.release()
+        controller = null
+        future.cancel(true)
         super.onCleared()
     }
 

@@ -13,11 +13,18 @@ final class PlayerEngine: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     private var player: AVAudioPlayer?
     private var timer: Timer?
+    private var observers: [NSObjectProtocol] = []
+    private var artworkCache: (data: Data, image: UIImage)?
 
     override init() {
         super.init()
         configureSession()
         configureRemoteCommands()
+        observeAudioSession()
+    }
+
+    deinit {
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
     }
 
     var duration: Double {
@@ -99,12 +106,19 @@ final class PlayerEngine: NSObject, ObservableObject, AVAudioPlayerDelegate {
         elapsed = 0
 
         let url = Importer.fileURL(for: track)
-        player = try? AVAudioPlayer(contentsOf: url)
-        player?.delegate = self
-        player?.prepareToPlay()
-        if track.isCueTrack { player?.currentTime = track.cueStart }
-        player?.play()
-        isPlaying = player?.isPlaying ?? false
+        guard let created = try? AVAudioPlayer(contentsOf: url) else {
+            isPlaying = false
+            elapsed = 0
+            stopTimer()
+            updateNowPlaying()
+            return
+        }
+        player = created
+        created.delegate = self
+        created.prepareToPlay()
+        if track.isCueTrack { created.currentTime = track.cueStart }
+        created.play()
+        isPlaying = created.isPlaying
 
         startTimer()
         updateNowPlaying()
@@ -114,7 +128,7 @@ final class PlayerEngine: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     private func startTimer() {
         stopTimer()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+        let created = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self, let player = self.player else { return }
                 let offset = self.current?.cueStart ?? 0
@@ -128,6 +142,8 @@ final class PlayerEngine: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 }
             }
         }
+        timer = created
+        RunLoop.main.add(created, forMode: .common)
     }
 
     private func stopTimer() {
@@ -149,6 +165,46 @@ final class PlayerEngine: NSObject, ObservableObject, AVAudioPlayerDelegate {
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback, mode: .default)
         try? session.setActive(true)
+    }
+
+    private func observeAudioSession() {
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(
+            forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
+        ) { [weak self] notification in
+            guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            Task { @MainActor in
+                guard let self else { return }
+                switch type {
+                case .began:
+                    self.pause()
+                case .ended:
+                    let options = (notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt)
+                        .map(AVAudioSession.InterruptionOptions.init(rawValue:)) ?? []
+                    if options.contains(.shouldResume) { self.resume() }
+                @unknown default:
+                    break
+                }
+            }
+        })
+        observers.append(center.addObserver(
+            forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
+        ) { [weak self] notification in
+            guard let raw = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+                  let reason = AVAudioSession.RouteChangeReason(rawValue: raw) else { return }
+            if reason == .oldDeviceUnavailable {
+                Task { @MainActor in self?.pause() }
+            }
+        })
+        observers.append(center.addObserver(
+            forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.pause()
+                self?.configureSession()
+            }
+        })
     }
 
     private func configureRemoteCommands() {
@@ -199,8 +255,17 @@ final class PlayerEngine: NSObject, ObservableObject, AVAudioPlayerDelegate {
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0
         ]
 
-        if let data = current.artwork, let image = UIImage(data: data) {
-            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+        if let data = current.artwork {
+            if artworkCache?.data != data {
+                if let image = UIImage(data: data) {
+                    artworkCache = (data, image)
+                } else {
+                    artworkCache = nil
+                }
+            }
+            if let image = artworkCache?.image {
+                info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+            }
         }
 
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static sanity checks for the Expenses project (runs on Linux and macOS)."""
+"""Static sanity checks for the OverSound project (runs on Linux and macOS)."""
 import json
 import pathlib
 import re
@@ -111,19 +111,24 @@ def parse_strings(path: pathlib.Path) -> dict[str, str]:
 
 
 def check_localization() -> None:
-    en_path = ROOT / "Pulse/en.lproj/Localizable.strings"
-    ru_path = ROOT / "Pulse/ru.lproj/Localizable.strings"
-    if not en_path.exists() or not ru_path.exists():
-        fail("localization files are missing")
+    languages = ["en", "ru", "fa"]
+    paths = {lang: ROOT / f"Pulse/{lang}.lproj/Localizable.strings" for lang in languages}
+    missing = [lang for lang, path in paths.items() if not path.exists()]
+    if missing:
+        fail(f"localization files are missing: {', '.join(missing)}")
         return
 
-    en = parse_strings(en_path)
-    ru = parse_strings(ru_path)
+    tables = {lang: parse_strings(path) for lang, path in paths.items()}
+    base = tables["en"]
 
-    for key in sorted(set(en) - set(ru)):
-        fail(f"ru: missing key {key!r}")
-    for key in sorted(set(ru) - set(en)):
-        fail(f"en: missing key {key!r}")
+    for lang, table in tables.items():
+        if lang == "en":
+            continue
+        for key in sorted(set(base) - set(table)):
+            fail(f"{lang}: missing key {key!r}")
+        for key in sorted(set(table) - set(base)):
+            fail(f"en: missing key {key!r} (from {lang})")
+    en, ru = base, tables["ru"]
 
     patterns = [
         r'Text\("([^"\\]+)"\)',
@@ -155,7 +160,7 @@ def check_localization() -> None:
         elif literal not in en:
             fail(f"missing key for code string {literal!r}")
 
-    ok.append(f"localization: {len(en)} keys, en/ru in sync, {len(used)} code strings covered")
+    ok.append(f"localization: {len(en)} keys, en/ru/fa in sync, {len(used)} code strings covered")
 
 
 def check_project_references() -> None:

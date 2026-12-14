@@ -102,8 +102,9 @@ object EqualizerManager {
         _state.value = _state.value.copy(levels = List(_state.value.levels.size) { 0 }, preset = -1)
     }
 
-    private fun release() {
+    fun release() {
         runCatching { equalizer?.release() }
         equalizer = null
+        _state.value = State()
     }
 }
