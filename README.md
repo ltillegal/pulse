@@ -11,7 +11,7 @@ control it from the lock screen, collect playlists. Seven colour themes ported f
 - **Background** — keeps playing with the screen off; lock screen and headphone controls.
 - **Playlists** — create, add from the library, reorder-free simple lists.
 - **Themes** — Blue, Dark, Light, Magenta, Green, Red, Orange (same palettes as LudensScope).
-- **Languages** — English and Russian, switchable in Settings.
+- **Languages** — English, Russian and Persian (RTL), switchable in Settings.
 
 ## Requirements
 
@@ -47,10 +47,10 @@ Pulse/
 
 The same app lives in [`android/`](android) — Kotlin + Jetpack Compose + Media3, same features:
 import, library with albums, queue, background playback with lock screen controls, playlists,
-seven themes, English/Russian.
+seven themes, English/Russian/Persian.
 
 ```bash
-export ANDROID_HOME=~/Android/Sdk
+export ANDROID_HOME=/path/to/Android/Sdk
 cd android && ./gradlew assembleDebug     # app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -70,8 +70,9 @@ Implemented: library categories (Songs, Albums, Artists, Folders, Genres, Years)
 with reverse, smart lists (Recently added / played, Most played, Long tracks), in-folder and
 embedded artwork, MediaStore playback without copying files, CUE sheets, FLAC, in-app updates.
 
-Not implemented (platform or effort limits): native C engine, Bluetooth codec matching, DSD/APE/
-WavPack/Musepack decoders, ReplayGain, crossfade, tag editing, m3u import/export, A-Z fast scroll.
+Not implemented (platform or effort limits): native C engine, Bluetooth codec matching,
+DSD/WavPack/Musepack decoders, tag editing, m3u export. APE and WMA play through the platform
+MediaPlayer fallback when vendor extractors exist.
 Some vendor ROMs (Huawei EMUI) expose no genre/year columns, so those categories collapse to one group.
 
 
@@ -86,7 +87,7 @@ Some vendor ROMs (Huawei EMUI) expose no genre/year columns, so those categories
 ### Versioning
 
 Patch releases keep the 1.9 line until 2.0: `1.9.1`, `1.9.2`, `1.9.3`, … then `2.0`.
-`versionCode` grows by one on every build (it drives the in-app update check), the
+`versionCode` is bumped by `scripts/bump-version.sh` (it drives the in-app update check), the
 `versionName` is the human label. Bump it with:
 
 ```bash
