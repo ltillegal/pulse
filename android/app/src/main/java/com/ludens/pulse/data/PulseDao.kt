@@ -38,4 +38,7 @@ interface PulseDao {
 
     @Query("SELECT COUNT(*) FROM playlist_tracks WHERE playlistId = :playlistId")
     fun playlistCount(playlistId: Long): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM playlist_tracks WHERE playlistId = :playlistId")
+    suspend fun countInPlaylist(playlistId: Long): Int
 }

@@ -3,7 +3,9 @@ package com.ludens.pulse.ui
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ludens.pulse.PulseApplication
 import com.ludens.pulse.R
+import com.ludens.pulse.data.PlaylistEntity
+import com.ludens.pulse.data.PlaylistTrackEntity
 import com.ludens.pulse.data.TrackEntity
 import com.ludens.pulse.playback.PlaybackViewModel
 import com.ludens.pulse.ui.theme.palette
@@ -63,7 +67,9 @@ fun LibraryScreen(player: PlaybackViewModel) {
     val palette = app.settings.theme.palette()
 
     val tracks by app.database.dao().tracks().collectAsStateWithLifecycle(initialValue = emptyList())
+    val playlists by app.database.dao().playlists().collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
+    var addTarget by remember { mutableStateOf<TrackEntity?>(null) }
 
     var query by rememberSaveable { mutableStateOf("") }
     var mode by rememberSaveable { mutableIntStateOf(0) }
@@ -127,11 +133,83 @@ fun LibraryScreen(player: PlaybackViewModel) {
         Box(Modifier.weight(1f)) {
             when {
                 tracks.isEmpty() -> EmptyLibrary { importer.launch(arrayOf("audio/*")) }
-                mode == 0 -> SongsList(filtered, palette) { index -> player.play(filtered, index) }
+                mode == 0 -> SongsList(
+                    tracks = filtered,
+                    palette = palette,
+                    onPlay = { index -> player.play(filtered, index) },
+                    onLongPress = { track -> addTarget = track }
+                )
                 else -> AlbumsGrid(filtered) { albumTracks -> player.play(albumTracks, 0) }
             }
         }
     }
+
+    val target = addTarget
+    if (target != null) {
+        AddToPlaylistDialog(
+            playlists = playlists,
+            onDismiss = { addTarget = null },
+            onPick = { playlist ->
+                scope.launch {
+                    val position = app.database.dao().countInPlaylist(playlist.id)
+                    app.database.dao().addToPlaylist(
+                        PlaylistTrackEntity(playlistId = playlist.id, trackId = target.id, position = position)
+                    )
+                }
+                addTarget = null
+            },
+            onCreate = {
+                scope.launch {
+                    val name = "Playlist ${playlists.size + 1}"
+                    val id = app.database.dao().insertPlaylist(PlaylistEntity(name = name))
+                    app.database.dao().addToPlaylist(
+                        PlaylistTrackEntity(playlistId = id, trackId = target.id, position = 0)
+                    )
+                }
+                addTarget = null
+            }
+        )
+    }
+}
+
+@Composable
+private fun AddToPlaylistDialog(
+    playlists: List<PlaylistEntity>,
+    onDismiss: () -> Unit,
+    onPick: (PlaylistEntity) -> Unit,
+    onCreate: () -> Unit
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.add_to_playlist)) },
+        text = {
+            Column {
+                if (playlists.isEmpty()) {
+                    Text(stringResource(R.string.no_playlists), style = MaterialTheme.typography.bodySmall)
+                } else {
+                    playlists.forEach { playlist ->
+                        Text(
+                            playlist.name,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onPick(playlist) }
+                                .padding(vertical = 10.dp)
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onCreate) {
+                Text(stringResource(R.string.new_playlist))
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
 }
 
 @Composable
@@ -154,14 +232,20 @@ private fun EmptyLibrary(onImport: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SongsList(tracks: List<TrackEntity>, palette: com.ludens.pulse.ui.theme.Palette, onPlay: (Int) -> Unit) {
+private fun SongsList(
+    tracks: List<TrackEntity>,
+    palette: com.ludens.pulse.ui.theme.Palette,
+    onPlay: (Int) -> Unit,
+    onLongPress: (TrackEntity) -> Unit
+) {
     LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
         itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onPlay(index) }
+                    .combinedClickable(onClick = { onPlay(index) }, onLongClick = { onLongPress(track) })
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
