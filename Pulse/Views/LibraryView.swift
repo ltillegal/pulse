@@ -267,8 +267,7 @@ struct LibraryView: View {
     }
 
     private func add(_ track: Track, to playlist: Playlist) {
-        guard !playlist.trackFileNames.contains(track.id) else { return }
-        playlist.trackFileNames.append(track.id)
+        playlist.add(track, in: context)
         try? context.save()
     }
 
@@ -336,10 +335,8 @@ struct SongListScreen: View {
                             Menu {
                                 ForEach(playlists, id: \.persistentModelID) { playlist in
                                     Button(playlist.name) {
-                                        if !playlist.trackFileNames.contains(track.id) {
-                                            playlist.trackFileNames.append(track.id)
-                                            try? context.save()
-                                        }
+                                        playlist.add(track, in: context)
+                                        try? context.save()
                                     }
                                 }
                             } label: {
@@ -404,10 +401,8 @@ struct TrackCollectionScreen: View {
                                     Menu {
                                         ForEach(playlists, id: \.persistentModelID) { playlist in
                                             Button(playlist.name) {
-                                                if !playlist.trackFileNames.contains(track.id) {
-                                                    playlist.trackFileNames.append(track.id)
-                                                    try? context.save()
-                                                }
+                                                playlist.add(track, in: context)
+                                                try? context.save()
                                             }
                                         }
                                     } label: {
@@ -509,6 +504,7 @@ enum TrackLibrary {
         if player?.current?.id == track.id { player?.stop() }
         playlists.forEach { playlist in
             playlist.trackFileNames.removeAll { $0 == track.id }
+            playlist.remove(track, in: context)
         }
         let fileName = track.fileName
         let stillUsed = ((try? context.fetch(FetchDescriptor<Track>())) ?? []).contains {

@@ -45,7 +45,7 @@ struct PlaylistsView: View {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(playlist.name)
                                             .foregroundStyle(theme.text)
-                                        Text(L10n.t("%lld tracks", playlist.trackFileNames.count))
+                                        Text(L10n.t("%lld tracks", playlist.resolvedTracks.count))
                                             .font(.caption)
                                             .foregroundStyle(theme.textDim)
                                     }
@@ -136,16 +136,12 @@ struct PlaylistDetailView: View {
     @EnvironmentObject private var player: PlayerEngine
     @EnvironmentObject private var themeStore: ThemeStore
 
-    @Query(sort: \Track.title) private var tracks: [Track]
-
     let playlist: Playlist
 
     private var theme: Palette { themeStore.theme.palette }
 
     private var items: [Track] {
-        playlist.trackFileNames.compactMap { name in
-            tracks.first { $0.id == name || $0.fileName == name }
-        }
+        playlist.resolvedTracks
     }
 
     var body: some View {
@@ -193,6 +189,7 @@ struct PlaylistDetailView: View {
                                 }
                             }
                         }
+                        .onMove(perform: move)
                     }
                 }
                 .listStyle(.plain)
@@ -205,8 +202,17 @@ struct PlaylistDetailView: View {
     }
 
     private func remove(_ track: Track) {
-        playlist.trackFileNames.removeAll { $0 == track.id || $0 == track.fileName }
+        playlist.remove(track, in: context)
         try? context.save()
         Haptics.warning()
+    }
+
+    private func move(from source: IndexSet, to destination: Int) {
+        var ordered = playlist.orderedItems
+        let moving = source.map { ordered[$0] }
+        for index in source.sorted(by: >) { ordered.remove(at: index) }
+        ordered.insert(contentsOf: moving, at: destination)
+        for (index, item) in ordered.enumerated() { item.position = index }
+        try? context.save()
     }
 }

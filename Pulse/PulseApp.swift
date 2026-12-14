@@ -92,6 +92,8 @@ struct PulseApp: App {
         }
 
         // Debug-only seed so screenshots and tests can show a populated library.
+        PlaylistMigration.run(context: container.mainContext)
+
         if ProcessInfo.processInfo.arguments.contains("-seed-library")
             || ProcessInfo.processInfo.arguments.contains("-demo") {
             let context = container.mainContext
@@ -121,6 +123,16 @@ struct PulseApp: App {
                 }
                 try? context.save()
             }
+        }
+
+        // Debug-only: an old-style playlist (ordered ids, no items) to exercise PlaylistMigration.
+        if ProcessInfo.processInfo.arguments.contains("-seed-legacy-playlist") {
+            let context = container.mainContext
+            let tracks = (try? context.fetch(FetchDescriptor<Track>())) ?? []
+            let legacy = Playlist(name: "Legacy", trackFileNames: tracks.map(\.id))
+            context.insert(legacy)
+            try? context.save()
+            PlaylistMigration.run(context: context)
         }
         #endif
     }

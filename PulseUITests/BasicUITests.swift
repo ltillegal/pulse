@@ -46,6 +46,21 @@ class PulseUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars[l10n.tabTitles[1]].waitForExistence(timeout: 10))
     }
 
+    func testLegacyPlaylistMigrates() throws {
+        app.terminate()
+        app.launchArguments += ["-seed-library", "-seed-legacy-playlist"]
+        app.launch()
+
+        XCTAssertTrue(app.navigationBars[l10n.libraryHeading].waitForExistence(timeout: 20))
+        app.tabBars.buttons.element(boundBy: 1).tap()
+
+        let legacy = app.staticTexts["Legacy"]
+        XCTAssertTrue(legacy.waitForExistence(timeout: 10))
+        // The playlist gets its ordered items from the legacy id list.
+        let count = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "6")).firstMatch
+        XCTAssertTrue(count.waitForExistence(timeout: 5))
+    }
+
     func testCreatePlaylist() throws {
         XCTAssertTrue(app.navigationBars[l10n.libraryHeading].waitForExistence(timeout: 20))
         app.tabBars.buttons.element(boundBy: 1).tap()
