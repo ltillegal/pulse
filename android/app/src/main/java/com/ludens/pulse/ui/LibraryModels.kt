@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Album
@@ -20,6 +21,7 @@ enum class LibraryCategory(val labelRes: Int, val icon: ImageVector) {
     ALBUMS(R.string.albums, Icons.Filled.Album),
     ARTISTS(R.string.artists, Icons.Filled.Person),
     FOLDERS(R.string.folders, Icons.Filled.Folder),
+    FOLDERS_HIERARCHY(R.string.folders_hierarchy, Icons.Filled.AccountTree),
     GENRES(R.string.genres, Icons.Filled.Category),
     YEARS(R.string.years, Icons.Filled.CalendarMonth)
 }
@@ -52,6 +54,7 @@ fun List<TrackEntity>.groupedBy(category: LibraryCategory, unknownArtist: String
     val keyed = when (category) {
         LibraryCategory.ARTISTS -> map { (it.artist.ifBlank { unknownArtist }) to it }
         LibraryCategory.FOLDERS -> map { folderName(it.folder) to it }
+        LibraryCategory.FOLDERS_HIERARCHY -> map { folderName(it.folder) to it }
         LibraryCategory.GENRES -> map { (it.genre.ifBlank { unknownGenre }) to it }
         LibraryCategory.YEARS -> map { (if (it.year > 0) it.year.toString() else unknownYear) to it }
         else -> emptyList()

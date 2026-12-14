@@ -39,6 +39,9 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -95,7 +98,8 @@ fun LibraryScreen(player: PlaybackViewModel) {
     var query by rememberSaveable { mutableStateOf("") }
     var sortName by rememberSaveable { mutableStateOf(TrackSort.TITLE.name) }
     var ascending by rememberSaveable { mutableStateOf(true) }
-    var addTarget by remember { mutableStateOf<TrackEntity?>(null) }
+    var selection by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var addTracks by remember { mutableStateOf<List<TrackEntity>?>(null) }
     var scanning by remember { mutableStateOf(false) }
 
     fun hasPermission(): Boolean {
@@ -166,34 +170,43 @@ fun LibraryScreen(player: PlaybackViewModel) {
                 onToggleDirection = { ascending = !ascending },
                 player = player,
                 onBack = { route = ROUTE_HOME },
-                onLongPress = { addTarget = it }
+                selection = selection,
+                onSelectionChange = { selection = it },
+                onAddToPlaylist = { addTracks = it }
             )
         }
     }
 
-    val target = addTarget
-    if (target != null) {
+    val pending = addTracks
+    if (pending != null) {
         AddToPlaylistDialog(
             playlists = playlists,
-            onDismiss = { addTarget = null },
+            onDismiss = { addTracks = null },
             onPick = { playlist ->
                 scope.launch {
-                    val position = app.database.dao().countInPlaylist(playlist.id)
-                    app.database.dao().addToPlaylist(
-                        PlaylistTrackEntity(playlistId = playlist.id, trackId = target.id, position = position)
-                    )
+                    var position = app.database.dao().countInPlaylist(playlist.id)
+                    pending.forEach { track ->
+                        app.database.dao().addToPlaylist(
+                            PlaylistTrackEntity(playlistId = playlist.id, trackId = track.id, position = position)
+                        )
+                        position += 1
+                    }
                 }
-                addTarget = null
+                addTracks = null
+                selection = emptySet()
             },
             onCreate = {
                 scope.launch {
                     val name = context.getString(R.string.playlist_default_name, playlists.size + 1)
                     val id = app.database.dao().insertPlaylist(PlaylistEntity(name = name))
-                    app.database.dao().addToPlaylist(
-                        PlaylistTrackEntity(playlistId = id, trackId = target.id, position = 0)
-                    )
+                    pending.forEachIndexed { index, track ->
+                        app.database.dao().addToPlaylist(
+                            PlaylistTrackEntity(playlistId = id, trackId = track.id, position = index)
+                        )
+                    }
                 }
-                addTarget = null
+                addTracks = null
+                selection = emptySet()
             }
         )
     }
@@ -244,6 +257,7 @@ private fun LibraryHome(
                     LibraryCategory.ALBUMS -> tracks.map { it.album.ifBlank { unknownAlbum() } }.distinct().size
                     LibraryCategory.ARTISTS -> tracks.map { it.artist.ifBlank { unknownArtist } }.distinct().size
                     LibraryCategory.FOLDERS -> tracks.map { it.folder }.distinct().size
+                    LibraryCategory.FOLDERS_HIERARCHY -> tracks.map { it.folder }.distinct().size
                     LibraryCategory.GENRES -> tracks.map { it.genre.ifBlank { unknownGenre } }.distinct().size
                     LibraryCategory.YEARS -> tracks.map { if (it.year > 0) it.year.toString() else unknownYear }.distinct().size
                 }
@@ -307,10 +321,14 @@ private fun CategoryContent(
     onToggleDirection: () -> Unit,
     player: PlaybackViewModel,
     onBack: () -> Unit,
-    onLongPress: (TrackEntity) -> Unit
+    selection: Set<String>,
+    onSelectionChange: (Set<String>) -> Unit,
+    onAddToPlaylist: (List<TrackEntity>) -> Unit
 ) {
     val sort = TrackSort.valueOf(sortName)
     var sortMenuOpen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(category) { onSelectionChange(emptySet()) }
     val unknownArtist = stringResource(R.string.unknown_artist)
     val unknownGenre = stringResource(R.string.unknown_genre)
     val unknownYear = stringResource(R.string.unknown_year)
@@ -329,6 +347,38 @@ private fun CategoryContent(
         HeaderRow(icon = category.icon, title = stringResource(category.labelRes), count = ordered.size,
             palette = palette, onBack = onBack)
 
+        if (selection.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stringResource(R.string.selected_count, selection.size),
+                    color = palette.text,
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f).padding(start = 8.dp)
+                )
+                IconButton(onClick = {
+                    val chosen = ordered.filter { it.id in selection }
+                    if (chosen.isNotEmpty()) player.play(chosen, 0)
+                }) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.play_selected), tint = palette.accent)
+                }
+                IconButton(onClick = {
+                    val chosen = ordered.filter { it.id in selection }
+                    if (chosen.isNotEmpty()) onAddToPlaylist(chosen)
+                }) {
+                    Icon(Icons.Filled.PlaylistAdd, contentDescription = stringResource(R.string.add_selected_to_playlist),
+                        tint = palette.accent)
+                }
+                IconButton(onClick = { onSelectionChange(ordered.map { it.id }.toSet()) }) {
+                    Icon(Icons.Filled.SelectAll, contentDescription = stringResource(R.string.select_all), tint = palette.textDim)
+                }
+                IconButton(onClick = { onSelectionChange(emptySet()) }) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.clear_selection), tint = palette.textDim)
+                }
+            }
+        } else {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -376,10 +426,22 @@ private fun CategoryContent(
                 }
             }
         }
+        }
 
         Box(Modifier.weight(1f)) {
             when (category) {
-                LibraryCategory.SONGS -> SongsList(ordered, palette, { index -> player.play(ordered, index) }, onLongPress)
+                LibraryCategory.FOLDERS_HIERARCHY -> FoldersHierarchyContent(ordered, player, palette)
+                LibraryCategory.SONGS -> SongsList(
+                    tracks = ordered,
+                    palette = palette,
+                    selection = selection,
+                    onPlay = { index -> player.play(ordered, index) },
+                    onToggleSelection = { track ->
+                        val next = selection.toMutableSet()
+                        if (!next.add(track.id)) next.remove(track.id)
+                        onSelectionChange(next)
+                    }
+                )
                 LibraryCategory.ALBUMS -> AlbumsGrid(ordered) { albumTracks -> player.play(albumTracks, 0) }
                 else -> GroupList(ordered, category, palette, unknownArtist, unknownGenre, unknownYear) { group ->
                     player.play(group, 0)
@@ -419,7 +481,14 @@ private fun HeaderRow(
             Icon(icon, contentDescription = null, tint = palette.accent, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.width(10.dp))
-        Text(title, color = palette.text, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+        Text(
+            title,
+            color = palette.text,
+            style = MaterialTheme.typography.headlineSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
         Text("$count", color = palette.textDim, style = MaterialTheme.typography.labelMedium)
     }
 }
@@ -461,22 +530,6 @@ private fun SmartListContent(
             }
         }
     }
-}
-
-private fun formatQuality(track: TrackEntity): String {
-    val rate = track.sampleRate
-    val bits = track.bitsPerSample
-    return when {
-        track.format == "flac" && rate > 0 && bits > 0 -> "flac ${bits}/${rate / 1000}"
-        track.format.isNotBlank() -> track.format
-        else -> ""
-    }
-}
-
-private fun trackMeta(track: TrackEntity): String {
-    val quality = formatQuality(track)
-    return if (quality.isBlank()) formatDuration(track.durationMs)
-    else "${formatDuration(track.durationMs)} | $quality"
 }
 
 @Composable
@@ -532,15 +585,17 @@ private fun EmptyLibrary(onScan: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SongsList(
     tracks: List<TrackEntity>,
     palette: Palette,
+    selection: Set<String>,
     onPlay: (Int) -> Unit,
-    onLongPress: (TrackEntity) -> Unit
+    onToggleSelection: (TrackEntity) -> Unit
 ) {
     val listState = rememberLazyListState()
+    val selecting = selection.isNotEmpty()
+
     val indexByLetter = remember(tracks) {
         val map = mutableMapOf<Char, Int>()
         tracks.forEachIndexed { index, track ->
@@ -562,43 +617,38 @@ private fun SongsList(
     Box(Modifier.fillMaxSize()) {
         LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 16.dp, end = 22.dp)) {
             itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .combinedClickable(onClick = { onPlay(index) }, onLongClick = { onLongPress(track) })
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Artwork(uri = track.artworkUri, size = 48.dp, corner = 6.dp)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(track.title, color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodyMedium)
-                        Text(trackMeta(track), color = palette.textDim, maxLines = 1,
-                            style = MaterialTheme.typography.labelSmall)
-                    }
-                }
+                TrackRow(
+                    track = track,
+                    palette = palette,
+                    selected = if (selecting) track.id in selection else null,
+                    onClick = {
+                        if (selecting) onToggleSelection(track) else onPlay(index)
+                    },
+                    onLongClick = { onToggleSelection(track) }
+                )
             }
         }
 
-        Column(
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 2.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            letters.forEach { letter ->
-                Text(
-                    letter.toString(),
-                    color = palette.textDim,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier
-                        .clickable {
-                            indexByLetter[letter]?.let { target ->
-                                kotlinx.coroutines.MainScope().launch { listState.scrollToItem(target) }
+        if (!selecting) {
+            Column(
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 2.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                letters.forEach { letter ->
+                    Text(
+                        letter.toString(),
+                        color = palette.textDim,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier
+                            .clickable {
+                                indexByLetter[letter]?.let { target ->
+                                    kotlinx.coroutines.MainScope().launch { listState.scrollToItem(target) }
+                                }
                             }
-                        }
-                        .padding(vertical = 1.dp, horizontal = 2.dp)
-                )
+                            .padding(vertical = 1.dp, horizontal = 2.dp)
+                    )
+                }
             }
         }
     }

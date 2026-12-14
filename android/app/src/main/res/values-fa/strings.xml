@@ -77,4 +77,10 @@
     <string name="previous">قبلی</string>
     <string name="next">بعدی</string>
     <string name="playback_channel">پخش جایگزین</string>
+    <string name="folders_hierarchy">پوشه‌های تو در تو</string>
+    <string name="selected_count">%1$d انتخاب‌شده</string>
+    <string name="select_all">انتخاب همه</string>
+    <string name="clear_selection">پاک کردن</string>
+    <string name="add_selected_to_playlist">افزودن به پخش‌لیست</string>
+    <string name="play_selected">پخش</string>
 </resources>
