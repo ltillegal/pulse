@@ -12,3 +12,11 @@ android/local.properties
 *.apk
 *.aab
 dist/
+*.ipa
+*.xcresult
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+android/.kotlin/

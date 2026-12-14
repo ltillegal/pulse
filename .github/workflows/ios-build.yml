@@ -51,9 +51,16 @@ jobs:
 
       - name: Inspect app bundle
         run: |
+          set -e
           APP="build/DerivedData/Build/Products/Debug-iphonesimulator/Pulse.app"
-          plutil -p "$APP/Info.plist" | grep -iE "Localization|DevelopmentRegion" || echo "no localization keys in Info.plist"
-          ls "$APP" | grep lproj || true
+          plutil -p "$APP/Info.plist" | grep -iE "Localization|DevelopmentRegion"
+          for lang in en ru fa; do
+            if [ ! -d "$APP/$lang.lproj" ]; then
+              echo "missing $lang.lproj in the app bundle"
+              exit 1
+            fi
+          done
+          ls "$APP" | grep lproj
 
       - name: Boot simulator
         run: |
