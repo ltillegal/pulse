@@ -15,13 +15,24 @@ android {
         applicationId = "com.ludens.pulse"
         minSdk = 26
         targetSdk = 35
-        versionCode = 27
-        versionName = "1.9.16"
+        versionCode = 31
+        versionName = "1.9.20"
         resourceConfigurations += listOf("en", "ru", "fa")
     }
 
     signingConfigs {
+        create("debugV1") {
+            val base = getByName("debug")
+            storeFile = base.storeFile
+            storePassword = base.storePassword ?: "android"
+            keyAlias = base.keyAlias ?: "androiddebugkey"
+            keyPassword = base.keyPassword ?: "android"
+            enableV1Signing = true
+            enableV2Signing = true
+        }
         create("release") {
+            enableV1Signing = true
+            enableV2Signing = true
             val file = rootProject.file("keystore.properties")
             val props = Properties()
             if (file.exists()) props.load(file.inputStream())
@@ -41,6 +52,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debugV1")
+        }
         release {
             isMinifyEnabled = false
             signingConfig = if (signingConfigs.getByName("release").storeFile != null) {

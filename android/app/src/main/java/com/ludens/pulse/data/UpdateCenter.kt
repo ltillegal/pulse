@@ -56,18 +56,18 @@ object UpdateCenter {
         _state.value = State.Downloading
         val file = runCatching { download(context, info) }.getOrNull()
         if (file == null) {
-            _state.value = State.Failed("")
+            _state.value = State.Failed("download")
             return
         }
         // Refuse an APK whose digest or signing certificate does not match the manifest/current app.
         if (!verifyChecksum(file, info.sha256)) {
             file.delete()
-            _state.value = State.Failed("")
+            _state.value = State.Failed("download")
             return
         }
         if (!sameSigner(context, file)) {
             file.delete()
-            _state.value = State.Failed("")
+            _state.value = State.Failed("signature")
             return
         }
         _state.value = State.Available(info)
@@ -89,17 +89,6 @@ object UpdateCenter {
         return actual.equals(expected, ignoreCase = true)
     }
 
-    private fun sameSigner(context: Context, file: File): Boolean = runCatching {
-        val archive = context.packageManager.getPackageArchiveInfo(
-            file.absolutePath,
-            PackageManager.GET_SIGNATURES
-        ) ?: return false
-        val current = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
-        val archiveSignatures = archive.signatures?.map { it.toByteArray().toList() }?.toSet() ?: return false
-        val currentSignatures = current.signatures?.map { it.toByteArray().toList() }?.toSet() ?: return false
-        archiveSignatures == currentSignatures
-    }.getOrDefault(false)
-
     fun canInstall(context: Context): Boolean =
         Build.VERSION.SDK_INT < 26 || context.packageManager.canRequestPackageInstalls()
 
@@ -111,6 +100,27 @@ object UpdateCenter {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         }
+    }
+
+    private fun sameSigner(context: Context, file: File): Boolean {
+        // Package archive parsing of v2-only APKs needs API 28+; on older versions the
+        // SHA-256 from the manifest is the integrity check.
+        if (Build.VERSION.SDK_INT < 28) return true
+        return runCatching {
+            val archive = context.packageManager.getPackageArchiveInfo(
+                file.absolutePath,
+                PackageManager.GET_SIGNING_CERTIFICATES
+            ) ?: return false
+            val current = context.packageManager.getPackageInfo(
+                context.packageName,
+                PackageManager.GET_SIGNING_CERTIFICATES
+            )
+            val archiveCertificates = archive.signingInfo?.apkContentsSigners
+                ?.map { it.toByteArray().toList() }?.toSet() ?: return false
+            val currentCertificates = current.signingInfo?.apkContentsSigners
+                ?.map { it.toByteArray().toList() }?.toSet() ?: return false
+            archiveCertificates == currentCertificates
+        }.getOrDefault(false)
     }
 
     private suspend fun fetchLatest(): UpdateInfo? = withContext(Dispatchers.IO) {

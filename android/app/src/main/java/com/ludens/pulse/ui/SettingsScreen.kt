@@ -292,7 +292,11 @@ fun SettingsScreen() {
                     UpdateCenter.State.UpToDate -> stringResource(R.string.up_to_date)
                     UpdateCenter.State.Checking -> stringResource(R.string.checking)
                     UpdateCenter.State.Downloading -> stringResource(R.string.downloading)
-                    is UpdateCenter.State.Failed -> stringResource(R.string.update_failed)
+                    is UpdateCenter.State.Failed -> when (state.message) {
+                        "download" -> stringResource(R.string.download_failed)
+                        "signature" -> stringResource(R.string.update_failed)
+                        else -> stringResource(R.string.update_failed)
+                    }
                     else -> ""
                 }
                 if (status.isNotEmpty()) {
