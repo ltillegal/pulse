@@ -56,6 +56,13 @@ cd android && ./gradlew assembleDebug     # app/build/outputs/apk/debug/app-debu
 
 Android is a secondary target: iOS gets new features first.
 
+Wireless ADB (USB cable needed once, until the phone reboots):
+
+```bash
+cd android && ./scripts/wifi-adb.sh
+adb -s <phone-ip>:5555 shell ...
+```
+
 
 ### Poweramp-style features
 
