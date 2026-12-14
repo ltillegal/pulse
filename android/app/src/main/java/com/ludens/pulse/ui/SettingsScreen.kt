@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Button
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.Composable
@@ -186,6 +187,19 @@ fun SettingsScreen() {
         }
         item {
             EqualizerPanel(palette)
+        }
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.replaygain), color = palette.text)
+                    Text(stringResource(R.string.replaygain_hint), color = palette.textDim,
+                        style = MaterialTheme.typography.labelSmall)
+                }
+                Switch(checked = settings.replayGain, onCheckedChange = { settings.selectReplayGain(it) })
+            }
         }
 
         item {

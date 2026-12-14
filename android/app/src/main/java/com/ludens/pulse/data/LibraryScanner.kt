@@ -60,7 +60,8 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
                     year = row.year,
                     format = File(row.path).extension.lowercase(),
                     sampleRate = if (row.path.endsWith(".flac", true)) flacInfo(row.path)?.first ?: 0 else 0,
-                    bitsPerSample = if (row.path.endsWith(".flac", true)) flacInfo(row.path)?.second ?: 0 else 0
+                    bitsPerSample = if (row.path.endsWith(".flac", true)) flacInfo(row.path)?.second ?: 0 else 0,
+                    replayGain = ReplayGainReader.read(row.path, File(row.path).extension) ?: 0f
                 )
             }
 

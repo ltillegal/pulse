@@ -19,6 +19,7 @@ import com.ludens.pulse.PulseApplication
 import com.ludens.pulse.data.TrackEntity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.pow
 
 class PlaybackViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -48,6 +49,21 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
 
     private val compatActive: Boolean get() = CompatPlayback.state.value.active
+    private var appliedVolume = 1f
+
+    private fun desiredVolume(track: TrackEntity?): Float {
+        if (!app.settings.replayGain || track == null || track.replayGain == 0f) return 1f
+        // Player volume is limited to 0..1, so ReplayGain can only attenuate.
+        return 10f.pow(track.replayGain / 20f).coerceIn(0f, 1f)
+    }
+
+    private fun applyVolume() {
+        val target = desiredVolume(current)
+        if (kotlin.math.abs(target - appliedVolume) < 0.005f) return
+        appliedVolume = target
+        controller?.setVolume(target)
+        CompatPlayback.setVolume(target)
+    }
 
     init {
         future.addListener({
@@ -83,6 +99,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
         viewModelScope.launch {
             while (true) {
+                applyVolume()
                 CompatPlayback.refreshPosition()
                 val fallback = CompatPlayback.state.value
                 if (fallback.active) {

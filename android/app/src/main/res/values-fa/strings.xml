@@ -95,4 +95,6 @@
     <string name="eq_unavailable">اکولایزر در این دستگاه در دسترس نیست</string>
     <string name="eq_reset">بازنشانی</string>
     <string name="close">بستن</string>
+    <string name="replaygain">ReplayGain</string>
+    <string name="replaygain_hint">بلندی آهنگ‌ها را با برچسب ReplayGain تنظیم می‌کند.</string>
 </resources>

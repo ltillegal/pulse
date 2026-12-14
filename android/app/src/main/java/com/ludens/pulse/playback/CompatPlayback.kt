@@ -44,6 +44,7 @@ object CompatPlayback {
     private var appContext: Context? = null
     private var current: TrackEntity? = null
     private var onFinished: (() -> Unit)? = null
+    private var volume = 1f
     private val handler = Handler(Looper.getMainLooper())
     private val endRunnable = Runnable { finish(advance = true) }
 
@@ -66,6 +67,7 @@ object CompatPlayback {
             created.setOnPreparedListener { prepared ->
                 runCatching { EqualizerManager.attach(context, prepared.audioSessionId) }
                 if (track.startMs > 0) prepared.seekTo(track.startMs.toInt())
+                prepared.setVolume(volume, volume)
                 prepared.start()
                 val span = if (track.endMs > track.startMs) track.endMs - track.startMs else 0L
                 _state.value = State(
@@ -84,6 +86,11 @@ object CompatPlayback {
             }
             created.prepareAsync()
         }.onFailure { finish(advance = false) }
+    }
+
+    fun setVolume(value: Float) {
+        volume = value
+        player?.let { active -> runCatching { active.setVolume(value, value) } }
     }
 
     fun toggle() {

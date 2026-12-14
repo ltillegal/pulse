@@ -95,4 +95,6 @@
     <string name="eq_unavailable">Эквалайзер недоступен на этом устройстве</string>
     <string name="eq_reset">Сбросить</string>
     <string name="close">Закрыть</string>
+    <string name="replaygain">ReplayGain</string>
+    <string name="replaygain_hint">Выравнивает громкость по тегам ReplayGain.</string>
 </resources>

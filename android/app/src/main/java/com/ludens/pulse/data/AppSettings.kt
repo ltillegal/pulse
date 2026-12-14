@@ -33,6 +33,14 @@ class AppSettings(context: Context) {
     var tagEncoding by mutableStateOf(prefs.getString("tagEncoding", null) ?: TagEncoding.AUTO.id)
         private set
 
+    var replayGain by mutableStateOf(prefs.getBoolean("replayGain", false))
+        private set
+
+    fun selectReplayGain(value: Boolean) {
+        replayGain = value
+        prefs.edit().putBoolean("replayGain", value).apply()
+    }
+
     fun selectTheme(value: AppTheme) {
         theme = value
         prefs.edit().putString("theme", value.id).apply()
