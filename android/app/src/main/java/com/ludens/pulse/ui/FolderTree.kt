@@ -3,6 +3,9 @@ package com.ludens.pulse.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -128,8 +131,11 @@ fun FoldersHierarchyContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 3.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(palette.panel.copy(alpha = 0.5f))
                         .clickable { path = descend(child).path }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(Icons.Filled.Folder, contentDescription = null, tint = palette.accent)

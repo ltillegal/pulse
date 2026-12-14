@@ -6,6 +6,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -144,8 +147,11 @@ fun PlaylistsScreen(player: PlaybackViewModel) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 3.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(palette.panel.copy(alpha = 0.55f))
                                 .clickable { opened = playlist }
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(Icons.Filled.PlaylistPlay, contentDescription = null, tint = palette.accent)
@@ -237,8 +243,11 @@ private fun PlaylistDetail(playlist: PlaylistEntity, player: PlaybackViewModel, 
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 3.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(palette.panel.copy(alpha = 0.45f))
                                 .clickable { player.play(items, index) }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Artwork(uri = track.artworkUri, size = 44.dp, corner = 6.dp)

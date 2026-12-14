@@ -15,6 +15,9 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -74,6 +77,12 @@ fun PulseRoot() {
                                 onOpen = { showPlayer = true }
                             )
                         }
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 4.dp)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp))
+                        ) {
                         NavigationBar(containerColor = palette.panel) {
                             val itemColors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = palette.accent,
@@ -103,6 +112,7 @@ fun PulseRoot() {
                                 label = { Text(stringResource(R.string.settings)) },
                                 colors = itemColors
                             )
+                        }
                         }
                     }
                 }

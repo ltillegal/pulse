@@ -27,11 +27,18 @@ import com.ludens.pulse.ui.theme.Palette
 
 @Composable
 fun MiniPlayer(player: PlaybackViewModel, palette: Palette, onOpen: () -> Unit) {
-    Surface(color = palette.panel, modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
+    Surface(
+        color = palette.panel,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .clickable(onClick = onOpen)
+    ) {
         Column {
             LinearProgressIndicator(
                 progress = { player.progress },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                 color = palette.accent,
                 trackColor = palette.panelLine
             )
