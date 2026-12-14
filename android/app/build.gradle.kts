@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -13,14 +15,39 @@ android {
         applicationId = "com.ludens.pulse"
         minSdk = 26
         targetSdk = 35
-        versionCode = 25
-        versionName = "1.9.14"
+        versionCode = 26
+        versionName = "1.9.15"
         resourceConfigurations += listOf("en", "ru", "fa")
+    }
+
+    signingConfigs {
+        create("release") {
+            val file = rootProject.file("keystore.properties")
+            val props = Properties()
+            if (file.exists()) props.load(file.inputStream())
+
+            val storePath = props.getProperty("storeFile") ?: System.getenv("RELEASE_STORE_FILE")
+            val storePassword = props.getProperty("storePassword") ?: System.getenv("RELEASE_STORE_PASSWORD")
+            val keyAlias = props.getProperty("keyAlias") ?: System.getenv("RELEASE_KEY_ALIAS")
+            val keyPassword = props.getProperty("keyPassword") ?: System.getenv("RELEASE_KEY_PASSWORD")
+
+            if (storePath != null && storePassword != null && keyAlias != null && keyPassword != null) {
+                storeFile = rootProject.file(storePath)
+                this.storePassword = storePassword
+                this.keyAlias = keyAlias
+                this.keyPassword = keyPassword
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = if (signingConfigs.getByName("release").storeFile != null) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 

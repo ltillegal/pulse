@@ -84,6 +84,14 @@ Some vendor ROMs (Huawei EMUI) expose no genre/year columns, so those categories
 - Android 11+: scoped storage hides `.cue`, `.wv` and folder artwork from MediaStore. Settings → Storage → **All files access** restores them (CUE sheets, WavPack, folder covers).
 - Android 15 enforces edge-to-edge; content and the player/queue overlays keep clear of the system bars.
 
+
+### Release signing
+
+`./gradlew assembleRelease` signs with a release key when `android/keystore.properties`
+(or `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`)
+is present; otherwise it falls back to the debug key. The debug key is what the published APKs
+use today, so keep the same key when you switch or existing installs cannot update in place.
+
 ### Versioning
 
 Patch releases keep the 1.9 line until 2.0: `1.9.1`, `1.9.2`, `1.9.3`, … then `2.0`.

@@ -20,3 +20,4 @@ dist/
 *.p12
 *.mobileprovision
 android/.kotlin/
+android/keystore.properties

@@ -38,7 +38,7 @@ object CompatPlayback {
     )
 
     private const val CHANNEL_ID = "compat_playback"
-    private const val NOTIFICATION_ID = 4101
+    const val NOTIFICATION_ID = 4101
 
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state
@@ -82,6 +82,14 @@ object CompatPlayback {
         this.onPrevious = onPrevious
         requestFocus()
         registerNoisy()
+        if (session == null) session = createSession(context)
+
+        runCatching {
+            androidx.core.content.ContextCompat.startForegroundService(
+                context,
+                Intent(context, CompatPlaybackService::class.java)
+            )
+        }
 
         val created = MediaPlayer()
         player = created
@@ -171,6 +179,7 @@ object CompatPlayback {
         }
         session = null
         appContext?.let { context ->
+            runCatching { context.stopService(Intent(context, CompatPlaybackService::class.java)) }
             runCatching { NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID) }
         }
         current = null
@@ -239,6 +248,13 @@ object CompatPlayback {
         val callback = onFinished
         stop()
         if (advance) callback?.invoke()
+    }
+
+    /// Notification for startForeground; null until there is something to show.
+    fun currentNotification(context: Context): android.app.Notification? {
+        val track = current ?: return null
+        val active = session ?: createSession(context).also { session = it }
+        return buildNotification(context, active, track, _state.value)
     }
 
     private fun publish(track: TrackEntity) {
