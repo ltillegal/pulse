@@ -1,4 +1,4 @@
-# Pulse — iOS music player
+# OverSound — music player
 
 A simple Poweramp-style player: import audio files, browse the library, play with a queue,
 control it from the lock screen, collect playlists. Seven colour themes ported from LudensScope.

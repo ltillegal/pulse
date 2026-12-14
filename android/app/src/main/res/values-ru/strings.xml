@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Pulse</string>
+    <string name="app_name">OverSound</string>
     <string name="library">Библиотека</string>
     <string name="playlists">Плейлисты</string>
     <string name="settings">Настройки</string>
@@ -44,6 +44,6 @@
     <string name="update_button">Обновить</string>
     <string name="downloading">Скачиваем обновление…</string>
     <string name="update_failed">Не удалось проверить обновления</string>
-    <string name="install_permission">Разрешите Pulse устанавливать обновления</string>
+    <string name="install_permission">Разрешите OverSound устанавливать обновления</string>
     <string name="download_failed">Не удалось скачать обновление</string>
 </resources>
