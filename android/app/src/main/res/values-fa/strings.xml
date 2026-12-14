@@ -97,4 +97,7 @@
     <string name="close">بستن</string>
     <string name="replaygain">ReplayGain</string>
     <string name="replaygain_hint">بلندی آهنگ‌ها را با برچسب ReplayGain تنظیم می‌کند.</string>
+    <string name="crossfade">کراس‌فید</string>
+    <string name="crossfade_hint">انتهای آهنگ محو و آهنگ بعدی آرام شروع می‌شود.</string>
+    <string name="crossfade_seconds">%1$d ثانیه</string>
 </resources>

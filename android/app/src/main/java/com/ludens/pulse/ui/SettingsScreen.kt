@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -199,6 +200,37 @@ fun SettingsScreen() {
                         style = MaterialTheme.typography.labelSmall)
                 }
                 Switch(checked = settings.replayGain, onCheckedChange = { settings.selectReplayGain(it) })
+            }
+        }
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.crossfade), color = palette.text)
+                    Text(stringResource(R.string.crossfade_hint), color = palette.textDim,
+                        style = MaterialTheme.typography.labelSmall)
+                }
+                Switch(checked = settings.crossfade, onCheckedChange = { settings.selectCrossfade(it) })
+            }
+        }
+        if (settings.crossfade) {
+            items(listOf(1500, 3000, 6000)) { option ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { settings.selectCrossfadeMs(option) }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = settings.crossfadeMs == option,
+                        onClick = { settings.selectCrossfadeMs(option) }
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.crossfade_seconds, option / 1000), color = palette.text)
+                }
             }
         }
 

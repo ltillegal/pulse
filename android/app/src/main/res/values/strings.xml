@@ -97,4 +97,7 @@
     <string name="close">Close</string>
     <string name="replaygain">ReplayGain</string>
     <string name="replaygain_hint">Levels quiet and loud tracks using ReplayGain tags.</string>
+    <string name="crossfade">Crossfade</string>
+    <string name="crossfade_hint">Fades out the end of a track and fades in the next one.</string>
+    <string name="crossfade_seconds">%1$d s</string>
 </resources>

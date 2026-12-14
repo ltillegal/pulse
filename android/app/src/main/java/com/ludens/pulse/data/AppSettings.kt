@@ -36,9 +36,25 @@ class AppSettings(context: Context) {
     var replayGain by mutableStateOf(prefs.getBoolean("replayGain", false))
         private set
 
+    var crossfade by mutableStateOf(prefs.getBoolean("crossfade", false))
+        private set
+
+    var crossfadeMs by mutableStateOf(prefs.getInt("crossfadeMs", 3000))
+        private set
+
     fun selectReplayGain(value: Boolean) {
         replayGain = value
         prefs.edit().putBoolean("replayGain", value).apply()
+    }
+
+    fun selectCrossfade(value: Boolean) {
+        crossfade = value
+        prefs.edit().putBoolean("crossfade", value).apply()
+    }
+
+    fun selectCrossfadeMs(value: Int) {
+        crossfadeMs = value
+        prefs.edit().putInt("crossfadeMs", value).apply()
     }
 
     fun selectTheme(value: AppTheme) {

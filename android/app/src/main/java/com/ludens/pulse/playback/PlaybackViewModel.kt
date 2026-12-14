@@ -49,6 +49,25 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
 
     private val compatActive: Boolean get() = CompatPlayback.state.value.active
+
+    /// Fade-in at the start of a track; the fade-out is computed from the remaining time.
+    private fun fadeFactor(): Float {
+        if (!app.settings.crossfade) return 1f
+        val span = app.settings.crossfadeMs.toLong()
+        if (span <= 0) return 1f
+
+        val startedAt = fadeInStartedAt
+        if (startedAt != 0L) {
+            val elapsed = System.currentTimeMillis() - startedAt
+            if (elapsed < span) return elapsed.toFloat() / span
+        }
+        val total = durationMs
+        if (total > span) {
+            val remaining = total - positionMs
+            if (remaining in 0..span) return (remaining.toFloat() / span).coerceIn(0f, 1f)
+        }
+        return 1f
+    }
     private var appliedVolume = 1f
 
     private fun desiredVolume(track: TrackEntity?): Float {
@@ -57,8 +76,11 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         return 10f.pow(track.replayGain / 20f).coerceIn(0f, 1f)
     }
 
+    private var fadeInStartedAt = 0L
+
     private fun applyVolume() {
-        val target = desiredVolume(current)
+        val base = desiredVolume(current)
+        val target = base * fadeFactor()
         if (kotlin.math.abs(target - appliedVolume) < 0.005f) return
         appliedVolume = target
         controller?.setVolume(target)
@@ -85,6 +107,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                         durationMs = mediaController.duration.takeIf { it > 0 }
                             ?: current?.durationMs ?: 0L
                         positionMs = 0
+                        fadeInStartedAt = System.currentTimeMillis()
                         current?.let { track ->
                             viewModelScope.launch {
                                 runCatching {
@@ -144,6 +167,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         queue = tracks
         index = startIndex.coerceIn(0, tracks.lastIndex)
         current = queue.getOrNull(index)
+        fadeInStartedAt = System.currentTimeMillis()
 
         val items = tracks.map { track -> mediaItem(track) }
         mediaController.setMediaItems(items, index, 0)

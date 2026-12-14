@@ -97,4 +97,7 @@
     <string name="close">Закрыть</string>
     <string name="replaygain">ReplayGain</string>
     <string name="replaygain_hint">Выравнивает громкость по тегам ReplayGain.</string>
+    <string name="crossfade">Кроссфейд</string>
+    <string name="crossfade_hint">Плавное затухание конца трека и нарастание следующего.</string>
+    <string name="crossfade_seconds">%1$d с</string>
 </resources>
