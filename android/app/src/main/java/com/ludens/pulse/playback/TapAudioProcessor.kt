@@ -7,8 +7,10 @@ import java.nio.ByteBuffer
 
 /// Pass-through processor that hands the decoded PCM to the FFT analyser.
 /// Used instead of android Visualizer, which some ROMs refuse to start.
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class TapAudioProcessor : BaseAudioProcessor() {
     // BaseAudioProcessor reports inactive until the format is configured, which is too late.
+    @android.annotation.SuppressLint("MissingSuperCall")
     override fun isActive(): Boolean = true
 
 

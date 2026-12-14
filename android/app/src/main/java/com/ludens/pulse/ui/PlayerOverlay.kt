@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -63,7 +64,7 @@ fun PlayerOverlay(
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(palette.bg, palette.bgBottom)))
     ) {
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp).systemBarsPadding()) {
             item {
                 Row(
                     Modifier.fillMaxWidth(),

@@ -18,6 +18,10 @@ import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,6 +65,19 @@ fun PulseRoot() {
     PulseTheme(settings.theme) {
         val palette = settings.theme.palette()
 
+        val view = androidx.compose.ui.platform.LocalView.current
+        DisposableEffect(palette) {
+            (view.context as? android.app.Activity)?.window?.let { window ->
+                val controller = androidx.core.view.WindowCompat.getInsetsController(window, view)
+                val lightBackground = palette.bg.luminance() > 0.5f
+                controller.isAppearanceLightStatusBars = lightBackground
+                controller.isAppearanceLightNavigationBars = lightBackground
+                window.statusBarColor = android.graphics.Color.TRANSPARENT
+                window.navigationBarColor = palette.bg.toArgb()
+            }
+            onDispose {}
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -69,7 +86,7 @@ fun PulseRoot() {
             Scaffold(
                 containerColor = androidx.compose.ui.graphics.Color.Transparent,
                 bottomBar = {
-                    Column {
+                    Column(Modifier.navigationBarsPadding()) {
                         if (player.hasTrack) {
                             MiniPlayer(
                                 player = player,

@@ -75,6 +75,14 @@ WavPack/Musepack decoders, ReplayGain, crossfade, tag editing, m3u import/export
 Some vendor ROMs (Huawei EMUI) expose no genre/year columns, so those categories collapse to one group.
 
 
+
+### Android versions
+
+- Tested on Android 8 (Huawei P10 Lite) and Android 15 (emulator, API 35).
+- Android 13+: the notification permission is requested on first launch; without it playback still works but the media notification is hidden.
+- Android 11+: scoped storage hides `.cue`, `.wv` and folder artwork from MediaStore. Settings → Storage → **All files access** restores them (CUE sheets, WavPack, folder covers).
+- Android 15 enforces edge-to-edge; content and the player/queue overlays keep clear of the system bars.
+
 ### Versioning
 
 Patch releases keep the 1.9 line until 2.0: `1.9.1`, `1.9.2`, `1.9.3`, … then `2.0`.

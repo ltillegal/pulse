@@ -100,4 +100,8 @@
     <string name="crossfade">کراس‌فید</string>
     <string name="crossfade_hint">انتهای آهنگ محو و آهنگ بعدی آرام شروع می‌شود.</string>
     <string name="crossfade_seconds">%1$d ثانیه</string>
+    <string name="all_files">دسترسی به همهٔ فایل‌ها</string>
+    <string name="all_files_granted">مجاز است</string>
+    <string name="all_files_needed">برای Android 11+ به‌خاطر CUE و WavPack و جلد پوشه لازم است</string>
+    <string name="grant">اجازه دادن</string>
 </resources>

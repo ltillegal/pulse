@@ -100,4 +100,8 @@
     <string name="crossfade">Crossfade</string>
     <string name="crossfade_hint">Fades out the end of a track and fades in the next one.</string>
     <string name="crossfade_seconds">%1$d s</string>
+    <string name="all_files">All files access</string>
+    <string name="all_files_granted">Granted</string>
+    <string name="all_files_needed">Needed on Android 11+ for CUE sheets, WavPack and folder art</string>
+    <string name="grant">Allow</string>
 </resources>

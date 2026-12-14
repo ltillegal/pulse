@@ -6,6 +6,7 @@ import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 
 /// Installs TapAudioProcessor into the audio sink so the FFT analyser sees PCM.
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class TapRenderersFactory(context: Context) : DefaultRenderersFactory(context) {
     override fun buildAudioSink(
         context: Context,

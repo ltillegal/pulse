@@ -192,7 +192,15 @@ object CompatPlayback {
                 .build()
         )
 
-        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, buildNotification(context, active, track, state))
+        if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        runCatching {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, buildNotification(context, active, track, state))
+        }
     }
 
     private fun createSession(context: Context): MediaSessionCompat {

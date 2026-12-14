@@ -25,6 +25,8 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -169,6 +171,47 @@ fun SettingsScreen() {
 
         item {
             SectionTitle(stringResource(R.string.storage), palette.textDim)
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            item {
+                var granted by remember { mutableStateOf(android.os.Environment.isExternalStorageManager()) }
+                val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+                DisposableEffect(lifecycleOwner) {
+                    val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                        if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                            granted = android.os.Environment.isExternalStorageManager()
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.all_files), color = palette.text)
+                        Text(
+                            if (granted) stringResource(R.string.all_files_granted) else stringResource(R.string.all_files_needed),
+                            color = palette.textDim,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                    if (!granted) {
+                        TextButton(onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    android.content.Intent(
+                                        android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                        android.net.Uri.parse("package:${context.packageName}")
+                                    )
+                                )
+                            }
+                        }) { Text(stringResource(R.string.grant), color = palette.accent) }
+                    }
+                }
+            }
         }
         item {
             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {

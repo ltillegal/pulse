@@ -128,17 +128,30 @@ fun LibraryScreen(player: PlaybackViewModel) {
         }
     }
 
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) scan() else Toast.makeText(context, context.getString(R.string.permission_needed), Toast.LENGTH_LONG).show()
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        val mediaGranted = if (Build.VERSION.SDK_INT >= 33) {
+            result[Manifest.permission.READ_MEDIA_AUDIO] ?: hasPermission()
+        } else {
+            result[Manifest.permission.READ_EXTERNAL_STORAGE] ?: hasPermission()
+        }
+        if (mediaGranted) scan() else Toast.makeText(context, context.getString(R.string.permission_needed), Toast.LENGTH_LONG).show()
     }
 
     fun requestScan() {
-        val permission = if (Build.VERSION.SDK_INT >= 33) {
-            Manifest.permission.READ_MEDIA_AUDIO
+        val permissions = if (Build.VERSION.SDK_INT >= 33) {
+            arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            Manifest.permission.READ_EXTERNAL_STORAGE
+            arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
         }
-        if (hasPermission()) scan() else permissionLauncher.launch(permission)
+        if (hasPermission()) scan() else permissionLauncher.launch(permissions)
+    }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
+            if (!granted) permissionLauncher.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+        }
     }
 
     LaunchedEffect(Unit) {

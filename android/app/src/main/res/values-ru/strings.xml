@@ -100,4 +100,8 @@
     <string name="crossfade">Кроссфейд</string>
     <string name="crossfade_hint">Плавное затухание конца трека и нарастание следующего.</string>
     <string name="crossfade_seconds">%1$d с</string>
+    <string name="all_files">Доступ ко всем файлам</string>
+    <string name="all_files_granted">Разрешён</string>
+    <string name="all_files_needed">Нужен на Android 11+ для CUE, WavPack и обложек из папок</string>
+    <string name="grant">Разрешить</string>
 </resources>
