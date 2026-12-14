@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct RootView: View {
+    @Environment(\.modelContext) private var context
     @EnvironmentObject private var player: PlayerEngine
     @EnvironmentObject private var themeStore: ThemeStore
 
@@ -43,6 +44,12 @@ struct RootView: View {
         }
         .tint(theme.accent)
         .preferredColorScheme(themeStore.theme.isLight ? .light : .dark)
+        .onChange(of: player.current?.fileName) { _, _ in
+            guard let track = player.current else { return }
+            track.playCount += 1
+            track.lastPlayedAt = .now
+            try? context.save()
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if player.current != nil {
                 MiniPlayer(onOpen: { showingPlayer = true })

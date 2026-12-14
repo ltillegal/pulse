@@ -10,6 +10,8 @@ final class Track {
     var duration: Double
     var artwork: Data?
     var addedAt: Date
+    var playCount: Int = 0
+    var lastPlayedAt: Date?
 
     init(fileName: String,
          title: String,

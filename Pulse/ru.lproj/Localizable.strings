@@ -34,3 +34,10 @@
 "About" = "О приложении";
 "Version" = "Версия";
 "OK" = "OK";
+"Artists" = "Исполнители";
+"Unknown artist" = "Неизвестный исполнитель";
+"Recently added" = "Недавно добавленные";
+"Recently played" = "Недавно игравшие";
+"Most played" = "Часто игравшие";
+"Long tracks" = "Длинные треки";
+"Nothing here yet" = "Пока ничего нет";

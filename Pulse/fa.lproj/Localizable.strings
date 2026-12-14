@@ -34,3 +34,10 @@
 "About" = "درباره";
 "Version" = "نسخه";
 "OK" = "باشه";
+"Artists" = "هنرمندان";
+"Unknown artist" = "هنرمند نامشخص";
+"Recently added" = "اخیراً افزوده‌شده";
+"Recently played" = "اخیراً پخش‌شده";
+"Most played" = "بیشترین پخش";
+"Long tracks" = "آهنگ‌های بلند";
+"Nothing here yet" = "هنوز چیزی نیست";

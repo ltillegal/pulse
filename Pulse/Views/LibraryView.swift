@@ -2,6 +2,54 @@ import SwiftUI
 import SwiftData
 import UniformTypeIdentifiers
 
+enum SmartList: String, CaseIterable, Hashable {
+    case recentlyAdded, recentlyPlayed, mostPlayed, longTracks
+
+    var title: String {
+        switch self {
+        case .recentlyAdded: return L10n.t("Recently added")
+        case .recentlyPlayed: return L10n.t("Recently played")
+        case .mostPlayed: return L10n.t("Most played")
+        case .longTracks: return L10n.t("Long tracks")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .recentlyAdded: return "clock"
+        case .recentlyPlayed: return "clock.arrow.circlepath"
+        case .mostPlayed: return "flame"
+        case .longTracks: return "timer"
+        }
+    }
+
+    func tracks(in all: [Track]) -> [Track] {
+        switch self {
+        case .recentlyAdded:
+            return Array(all.sorted { $0.addedAt > $1.addedAt }.prefix(200))
+        case .recentlyPlayed:
+            return Array(all
+                .filter { $0.lastPlayedAt != nil }
+                .sorted { ($0.lastPlayedAt ?? .distantPast) > ($1.lastPlayedAt ?? .distantPast) }
+                .prefix(200))
+        case .mostPlayed:
+            return Array(all
+                .filter { $0.playCount > 0 }
+                .sorted { $0.playCount > $1.playCount }
+                .prefix(200))
+        case .longTracks:
+            return all.filter { $0.duration >= 15 * 60 }.sorted { $0.duration > $1.duration }
+        }
+    }
+}
+
+enum LibraryRoute: Hashable {
+    case songs
+    case albums
+    case artists
+    case smart(SmartList)
+}
+
 struct LibraryView: View {
     @Environment(\.modelContext) private var context
     @EnvironmentObject private var player: PlayerEngine
@@ -11,7 +59,6 @@ struct LibraryView: View {
     @Query(sort: \Playlist.createdAt) private var playlists: [Playlist]
 
     @State private var search = ""
-    @State private var mode = 0
     @State private var showingImporter = false
     @State private var importedMessage: String?
 
@@ -34,49 +81,49 @@ struct LibraryView: View {
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
+    private var artists: [(name: String, tracks: [Track])] {
+        let grouped = Dictionary(grouping: tracks) { $0.artist.isEmpty ? L10n.t("Unknown artist") : $0.artist }
+        return grouped
+            .map { (name: $0.key, tracks: $0.value) }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
     var body: some View {
         NavigationStack {
             Group {
                 if tracks.isEmpty {
-                    ContentUnavailableView {
-                        Label {
-                            Text(L10n.t("No music yet"))
-                        } icon: {
-                            Image(systemName: "music.note")
-                        }
-                    } description: {
-                        Text(L10n.t("Add audio files from Files, AirDrop or Share."))
-                    } actions: {
-                        Button {
-                            showingImporter = true
-                        } label: {
-                            Text(L10n.t("Import files"))
-                        }
-                        .accessibilityIdentifier("importButton")
-                    }
+                    emptyState
+                } else if search.isEmpty {
+                    home
                 } else {
-                    VStack(spacing: 0) {
-                        Picker(selection: $mode) {
-                            Text(L10n.t("Songs")).tag(0)
-                            Text(L10n.t("Albums")).tag(1)
-                        } label: {
-                            EmptyView()
+                    ScrollView {
+                        LazyVStack(spacing: 8) {
+                            ForEach(Array(filtered.enumerated()), id: \.element.persistentModelID) { index, track in
+                                Button {
+                                    Haptics.impact()
+                                    player.play(filtered, startAt: index)
+                                } label: {
+                                    TrackCard(track: track)
+                                }
+                                .buttonStyle(.plain)
+                                .contextMenu {
+                                    Button {
+                                        player.play(filtered, startAt: index)
+                                    } label: {
+                                        Text(L10n.t("Play"))
+                                    }
+                                    playlistMenu(for: track)
+                                }
+                            }
                         }
-                        .pickerStyle(.segmented)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-
-                        if mode == 0 {
-                            songsList
-                        } else {
-                            albumGrid
-                        }
+                        .padding(.horizontal, 12)
+                        .padding(.top, 4)
                     }
                 }
             }
             .screenBackground()
-            .searchable(text: $search, prompt: Text(L10n.t("Search")))
             .navigationTitle(L10n.t("Library"))
+            .searchable(text: $search, prompt: Text(L10n.t("Search")))
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -87,6 +134,9 @@ struct LibraryView: View {
                     .accessibilityLabel(Text(L10n.t("Import files")))
                     .accessibilityIdentifier("importButton")
                 }
+            }
+            .navigationDestination(for: LibraryRoute.self) { route in
+                destination(route)
             }
             .fileImporter(isPresented: $showingImporter,
                           allowedContentTypes: [.audio],
@@ -104,42 +154,242 @@ struct LibraryView: View {
         }
     }
 
-    private var songsList: some View {
-        List {
-            ForEach(Array(filtered.enumerated()), id: \.element.persistentModelID) { index, track in
-                Button {
-                    Haptics.impact()
-                    player.play(filtered, startAt: index)
-                } label: {
-                    TrackRow(track: track)
+    private var emptyState: some View {
+        ContentUnavailableView {
+            Label {
+                Text(L10n.t("No music yet"))
+            } icon: {
+                Image(systemName: "music.note")
+            }
+        } description: {
+            Text(L10n.t("Add audio files from Files, AirDrop or Share."))
+        } actions: {
+            Button {
+                showingImporter = true
+            } label: {
+                Text(L10n.t("Import files"))
+            }
+            .accessibilityIdentifier("importButton")
+        }
+    }
+
+    private var home: some View {
+        ScrollView {
+            LazyVStack(spacing: 8) {
+                NavigationLink(value: LibraryRoute.songs) {
+                    CategoryCard(symbol: "music.note.list", title: L10n.t("Songs"), count: tracks.count)
                 }
                 .buttonStyle(.plain)
-                .listRowBackground(theme.panel.opacity(0.35))
-                .contextMenu {
+
+                NavigationLink(value: LibraryRoute.albums) {
+                    CategoryCard(symbol: "opticaldisc", title: L10n.t("Albums"), count: albums.count)
+                }
+                .buttonStyle(.plain)
+
+                NavigationLink(value: LibraryRoute.artists) {
+                    CategoryCard(symbol: "person", title: L10n.t("Artists"), count: artists.count)
+                }
+                .buttonStyle(.plain)
+
+                ForEach(SmartList.allCases, id: \.self) { smart in
+                    NavigationLink(value: LibraryRoute.smart(smart)) {
+                        CategoryCard(
+                            symbol: smart.symbol,
+                            title: smart.title,
+                            count: smart.tracks(in: tracks).count
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 4)
+        }
+    }
+
+    @ViewBuilder
+    private func destination(_ route: LibraryRoute) -> some View {
+        switch route {
+        case .songs:
+            SongListScreen(tracks: tracks)
+        case .albums:
+            AlbumsScreen(albums: albums)
+        case .artists:
+            ArtistsScreen(artists: artists)
+        case .smart(let smart):
+            TrackCollectionScreen(
+                title: smart.title,
+                tracks: smart.tracks(in: tracks),
+                emptyText: L10n.t("Nothing here yet")
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func playlistMenu(for track: Track) -> some View {
+        if !playlists.isEmpty {
+            Menu {
+                ForEach(playlists, id: \.persistentModelID) { playlist in
+                    Button(playlist.name) {
+                        add(track, to: playlist)
+                    }
+                }
+            } label: {
+                Text(L10n.t("Add to playlist"))
+            }
+        }
+    }
+
+    private func add(_ track: Track, to playlist: Playlist) {
+        guard !playlist.trackFileNames.contains(track.fileName) else { return }
+        playlist.trackFileNames.append(track.fileName)
+        try? context.save()
+    }
+
+    private func handleImport(_ result: Result<[URL], Error>) {
+        guard case .success(let urls) = result, !urls.isEmpty else { return }
+        Task {
+            let count = await Importer.importFiles(urls, context: context)
+            importedMessage = count > 0
+                ? L10n.t("Imported %lld tracks", count)
+                : L10n.t("Nothing was imported.")
+        }
+    }
+}
+
+struct SongListScreen: View {
+    @EnvironmentObject private var player: PlayerEngine
+    @EnvironmentObject private var themeStore: ThemeStore
+    @Environment(\.modelContext) private var context
+
+    @Query(sort: \Playlist.createdAt) private var playlists: [Playlist]
+    let tracks: [Track]
+
+    @State private var search = ""
+
+    private var theme: Palette { themeStore.theme.palette }
+
+    private var filtered: [Track] {
+        guard !search.isEmpty else { return tracks }
+        let needle = search.lowercased()
+        return tracks.filter {
+            $0.title.lowercased().contains(needle)
+            || $0.artist.lowercased().contains(needle)
+            || $0.album.lowercased().contains(needle)
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(spacing: 8) {
+                ForEach(Array(filtered.enumerated()), id: \.element.persistentModelID) { index, track in
                     Button {
+                        Haptics.impact()
                         player.play(filtered, startAt: index)
                     } label: {
-                        Text(L10n.t("Play"))
+                        TrackCard(track: track)
                     }
-                    if !playlists.isEmpty {
-                        Menu {
-                            ForEach(playlists, id: \.persistentModelID) { playlist in
-                                Button(playlist.name) {
-                                    add(track, to: playlist)
-                                }
-                            }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button {
+                            player.play(filtered, startAt: index)
                         } label: {
-                            Text(L10n.t("Add to playlist"))
+                            Text(L10n.t("Play"))
+                        }
+                        if !playlists.isEmpty {
+                            Menu {
+                                ForEach(playlists, id: \.persistentModelID) { playlist in
+                                    Button(playlist.name) {
+                                        if !playlist.trackFileNames.contains(track.fileName) {
+                                            playlist.trackFileNames.append(track.fileName)
+                                            try? context.save()
+                                        }
+                                    }
+                                }
+                            } label: {
+                                Text(L10n.t("Add to playlist"))
+                            }
                         }
                     }
                 }
             }
+            .padding(.horizontal, 12)
+            .padding(.top, 4)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
+        .screenBackground()
+        .navigationTitle(L10n.t("Songs"))
+        .searchable(text: $search, prompt: Text(L10n.t("Search")))
     }
+}
 
-    private var albumGrid: some View {
+struct TrackCollectionScreen: View {
+    @EnvironmentObject private var player: PlayerEngine
+    @EnvironmentObject private var themeStore: ThemeStore
+    @Environment(\.modelContext) private var context
+
+    @Query(sort: \Playlist.createdAt) private var playlists: [Playlist]
+    let title: String
+    let tracks: [Track]
+    let emptyText: String
+
+    private var theme: Palette { themeStore.theme.palette }
+
+    var body: some View {
+        Group {
+            if tracks.isEmpty {
+                ContentUnavailableView(title, systemImage: "music.note", description: Text(emptyText))
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 8) {
+                        ForEach(Array(tracks.enumerated()), id: \.element.persistentModelID) { index, track in
+                            Button {
+                                Haptics.impact()
+                                player.play(tracks, startAt: index)
+                            } label: {
+                                TrackCard(track: track)
+                            }
+                            .buttonStyle(.plain)
+                            .contextMenu {
+                                Button {
+                                    player.play(tracks, startAt: index)
+                                } label: {
+                                    Text(L10n.t("Play"))
+                                }
+                                if !playlists.isEmpty {
+                                    Menu {
+                                        ForEach(playlists, id: \.persistentModelID) { playlist in
+                                            Button(playlist.name) {
+                                                if !playlist.trackFileNames.contains(track.fileName) {
+                                                    playlist.trackFileNames.append(track.fileName)
+                                                    try? context.save()
+                                                }
+                                            }
+                                        }
+                                    } label: {
+                                        Text(L10n.t("Add to playlist"))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.top, 4)
+                }
+            }
+        }
+        .screenBackground()
+        .navigationTitle(title)
+    }
+}
+
+struct AlbumsScreen: View {
+    @EnvironmentObject private var player: PlayerEngine
+    @EnvironmentObject private var themeStore: ThemeStore
+    let albums: [(name: String, tracks: [Track])]
+
+    private var theme: Palette { themeStore.theme.palette }
+
+    var body: some View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 14) {
                 ForEach(albums, id: \.name) { album in
@@ -167,21 +417,35 @@ struct LibraryView: View {
             }
             .padding(16)
         }
+        .screenBackground()
+        .navigationTitle(L10n.t("Albums"))
     }
+}
 
-    private func add(_ track: Track, to playlist: Playlist) {
-        guard !playlist.trackFileNames.contains(track.fileName) else { return }
-        playlist.trackFileNames.append(track.fileName)
-        try? context.save()
-    }
+struct ArtistsScreen: View {
+    @EnvironmentObject private var player: PlayerEngine
+    @EnvironmentObject private var themeStore: ThemeStore
+    let artists: [(name: String, tracks: [Track])]
 
-    private func handleImport(_ result: Result<[URL], Error>) {
-        guard case .success(let urls) = result, !urls.isEmpty else { return }
-        Task {
-            let count = await Importer.importFiles(urls, context: context)
-            importedMessage = count > 0
-                ? L10n.t("Imported %lld tracks", count)
-                : L10n.t("Nothing was imported.")
+    private var theme: Palette { themeStore.theme.palette }
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(spacing: 8) {
+                ForEach(artists, id: \.name) { artist in
+                    Button {
+                        Haptics.impact()
+                        player.play(artist.tracks, startAt: 0)
+                    } label: {
+                        CategoryCard(symbol: "person", title: artist.name, count: artist.tracks.count)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 4)
         }
+        .screenBackground()
+        .navigationTitle(L10n.t("Artists"))
     }
 }
