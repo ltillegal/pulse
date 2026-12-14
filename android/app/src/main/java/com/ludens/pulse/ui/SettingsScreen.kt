@@ -42,7 +42,7 @@ import com.ludens.pulse.data.UpdateCenter
 import com.ludens.pulse.ui.theme.palette
 import java.util.Locale
 
-private val languageOptions = listOf("system", "en", "ru")
+private val languageOptions = listOf("system", "en", "ru", "fa")
 
 @Composable
 fun SettingsScreen() {
@@ -88,7 +88,8 @@ fun SettingsScreen() {
             val label = when (tag) {
                 "system" -> stringResource(R.string.system)
                 "en" -> "English"
-                else -> "Русский"
+                "ru" -> "Русский"
+                else -> "فارسی"
             }
             Row(
                 modifier = Modifier

@@ -4,6 +4,7 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     case system
     case english = "en"
     case russian = "ru"
+    case persian = "fa"
 
     var id: String { rawValue }
 
@@ -12,6 +13,7 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         switch L10n.effectiveCode {
         case "ru": return "Русский"
         case "en": return "English"
+        case "fa": return "فارسی"
         default: return L10n.effectiveCode
         }
     }
@@ -24,6 +26,8 @@ enum AppLanguage: String, CaseIterable, Identifiable {
             return "English"
         case .russian:
             return "Русский"
+        case .persian:
+            return "فارسی"
         }
     }
 }
