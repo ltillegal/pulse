@@ -44,7 +44,7 @@ struct RootView: View {
         }
         .tint(theme.accent)
         .preferredColorScheme(themeStore.theme.isLight ? .light : .dark)
-        .onChange(of: player.current?.fileName) { _, _ in
+        .onChange(of: player.current?.id) { _, _ in
             guard let track = player.current else { return }
             track.playCount += 1
             track.lastPlayedAt = .now

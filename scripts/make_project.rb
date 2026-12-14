@@ -48,7 +48,7 @@ unless lproj_dirs.empty?
 end
 
 project.root_object.development_region = 'en'
-project.root_object.known_regions = %w[en ru]
+project.root_object.known_regions = %w[en ru fa]
 
 app_settings = {
   'PRODUCT_BUNDLE_IDENTIFIER' => 'com.ludens.pulse',

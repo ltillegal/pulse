@@ -3,6 +3,64 @@ import SwiftData
 import Foundation
 
 @main
+extension PulseApp {
+    #if DEBUG
+    /// Writes a 30 second test tone and a cue sheet, then imports them.
+    static func seedCue(context: ModelContext) {
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let inbox = docs.appendingPathComponent("seed-inbox", isDirectory: true)
+        try? FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+
+        let wav = inbox.appendingPathComponent("test-album.wav")
+        let cue = inbox.appendingPathComponent("test-album.cue")
+
+        // 30 seconds, 8 kHz, 16-bit mono silence.
+        let sampleRate = 8000
+        let samples = sampleRate * 30
+        var data = Data()
+        data.append("RIFF".data(using: .ascii)!)
+        appendLE(&data, UInt32(36 + samples * 2))
+        data.append("WAVEfmt ".data(using: .ascii)!)
+        appendLE(&data, UInt32(16))
+        appendLE(&data, UInt16(1))
+        appendLE(&data, UInt16(1))
+        appendLE(&data, UInt32(sampleRate))
+        appendLE(&data, UInt32(sampleRate * 2))
+        appendLE(&data, UInt16(2))
+        appendLE(&data, UInt16(16))
+        data.append("data".data(using: .ascii)!)
+        appendLE(&data, UInt32(samples * 2))
+        data.append(Data(count: samples * 2))
+        try? data.write(to: wav)
+
+        let cueText = """
+        PERFORMER "Ludens"
+        TITLE "Cue Album"
+        FILE "test-album.wav" WAVE
+          TRACK 01 AUDIO
+            TITLE "Part One"
+            INDEX 01 00:00:00
+          TRACK 02 AUDIO
+            TITLE "Part Two"
+            INDEX 01 00:10:00
+          TRACK 03 AUDIO
+            TITLE "Part Three"
+            INDEX 01 00:20:00
+        """
+        try? cueText.write(to: cue, atomically: true, encoding: .utf8)
+
+        Task { @MainActor in
+            _ = await Importer.importFiles([wav, cue], context: context)
+        }
+    }
+
+    static func appendLE<T: FixedWidthInteger>(_ data: inout Data, _ value: T) {
+        var little = value.littleEndian
+        withUnsafeBytes(of: &little) { data.append(contentsOf: $0) }
+    }
+    #endif
+}
+
 struct PulseApp: App {
     @StateObject private var language = LanguageStore()
     @StateObject private var theme = ThemeStore()
@@ -11,15 +69,27 @@ struct PulseApp: App {
     private let container: ModelContainer
 
     init() {
+        let inMemory = ProcessInfo.processInfo.arguments.contains("-ui-testing")
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: inMemory)
         do {
-            let inMemory = ProcessInfo.processInfo.arguments.contains("-ui-testing")
-            let configuration = ModelConfiguration(isStoredInMemoryOnly: inMemory)
             container = try ModelContainer(for: Track.self, Playlist.self, configurations: configuration)
         } catch {
-            fatalError("Could not open the library: \(error.localizedDescription)")
+            // Schema changed (cue tracks need their own identity): start with a fresh store.
+            let store = URL.applicationSupportDirectory.appendingPathComponent("default.store")
+            try? FileManager.default.removeItem(at: store)
+            do {
+                container = try ModelContainer(for: Track.self, Playlist.self, configurations: configuration)
+            } catch {
+                fatalError("Could not open the library: \(error.localizedDescription)")
+            }
         }
 
         #if DEBUG
+        // Debug-only: a generated WAV plus a cue sheet, imported through the real importer.
+        if ProcessInfo.processInfo.arguments.contains("-seed-cue") {
+            PulseApp.seedCue(context: container.mainContext)
+        }
+
         // Debug-only seed so screenshots and tests can show a populated library.
         if ProcessInfo.processInfo.arguments.contains("-seed-library") {
             let context = container.mainContext

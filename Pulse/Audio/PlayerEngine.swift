@@ -21,6 +21,7 @@ final class PlayerEngine: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     var duration: Double {
+        if let current, current.isCueTrack { return current.cueDuration }
         if let player, player.duration > 0 { return player.duration }
         return current?.duration ?? 0
     }
@@ -85,9 +86,10 @@ final class PlayerEngine: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     func seek(to fraction: Double) {
         guard let player else { return }
-        let target = max(0, min(fraction, 1)) * player.duration
+        let offset = current?.cueStart ?? 0
+        let target = offset + max(0, min(fraction, 1)) * duration
         player.currentTime = target
-        elapsed = target
+        elapsed = target - offset
         updateNowPlaying()
     }
 
@@ -100,6 +102,7 @@ final class PlayerEngine: NSObject, ObservableObject, AVAudioPlayerDelegate {
         player = try? AVAudioPlayer(contentsOf: url)
         player?.delegate = self
         player?.prepareToPlay()
+        if track.isCueTrack { player?.currentTime = track.cueStart }
         player?.play()
         isPlaying = player?.isPlaying ?? false
 
@@ -114,8 +117,15 @@ final class PlayerEngine: NSObject, ObservableObject, AVAudioPlayerDelegate {
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self, let player = self.player else { return }
-                self.elapsed = player.currentTime
+                let offset = self.current?.cueStart ?? 0
+                self.elapsed = max(player.currentTime - offset, 0)
                 self.updateNowPlaying()
+
+                // Stop at the CUE window end.
+                if let current = self.current, current.isCueTrack,
+                   current.cueEnd > current.cueStart, player.currentTime >= current.cueEnd {
+                    self.next()
+                }
             }
         }
     }

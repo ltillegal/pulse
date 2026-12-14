@@ -3,7 +3,8 @@ import SwiftData
 
 @Model
 final class Track {
-    @Attribute(.unique) var fileName: String
+    @Attribute(.unique) var id: String
+    var fileName: String
     var title: String
     var artist: String
     var album: String
@@ -12,6 +13,9 @@ final class Track {
     var addedAt: Date
     var playCount: Int = 0
     var lastPlayedAt: Date?
+    var cueStart: Double = 0
+    var cueEnd: Double = 0
+    var cueFile: String = ""
 
     init(fileName: String,
          title: String,
@@ -19,15 +23,32 @@ final class Track {
          album: String,
          duration: Double,
          artwork: Data? = nil,
-         addedAt: Date = .now) {
+         addedAt: Date = .now,
+         cueStart: Double = 0,
+         cueEnd: Double = 0,
+         cueFile: String = "") {
         self.fileName = fileName
+        self.id = Self.makeId(fileName: fileName, cueStart: cueStart)
         self.title = title
         self.artist = artist
         self.album = album
         self.duration = duration
         self.artwork = artwork
         self.addedAt = addedAt
+        self.cueStart = cueStart
+        self.cueEnd = cueEnd
+        self.cueFile = cueFile
     }
+
+    /// CUE tracks sharing one audio file need distinct identities.
+    static func makeId(fileName: String, cueStart: Double) -> String {
+        cueStart > 0 ? "\(fileName)#\(Int((cueStart * 1000).rounded()))" : fileName
+    }
+
+    /// CUE tracks are windows inside one audio file.
+    var isCueTrack: Bool { cueEnd > cueStart || cueStart > 0 }
+
+    var cueDuration: Double { cueEnd > cueStart ? cueEnd - cueStart : duration }
 
     var subtitle: String {
         if artist.isEmpty && album.isEmpty { return "" }

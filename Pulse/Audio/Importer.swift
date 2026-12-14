@@ -18,8 +18,11 @@ enum Importer {
     }
 
     /// Copies the picked files into the app and stores their metadata.
+    /// A .cue sheet turns its audio file into virtual tracks and hides the plain file entry.
     static func importFiles(_ urls: [URL], context: ModelContext) async -> Int {
-        var added = 0
+        var audioDestinations: [URL] = []
+        var cueDestinations: [URL] = []
+
         for url in urls {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -31,9 +34,25 @@ enum Importer {
             } catch {
                 continue
             }
+            if destination.pathExtension.lowercased() == "cue" {
+                cueDestinations.append(destination)
+            } else {
+                audioDestinations.append(destination)
+            }
+        }
 
-            let info = await metadata(for: destination)
-            let track = Track(fileName: fileName,
+        var sheets: [CueEntry] = []
+        for cue in cueDestinations {
+            guard let sheet = CueParser.read(cue) else { continue }
+            guard let audio = findAudio(named: sheet.fileName) else { continue }
+            sheets.append(CueEntry(cue: cue, sheet: sheet, audio: audio))
+        }
+        let referenced = Set(sheets.map { $0.audio.lastPathComponent })
+
+        var added = 0
+        for url in audioDestinations where !referenced.contains(url.lastPathComponent) {
+            let info = await metadata(for: url)
+            let track = Track(fileName: url.lastPathComponent,
                               title: info.title,
                               artist: info.artist,
                               album: info.album,
@@ -42,8 +61,80 @@ enum Importer {
             context.insert(track)
             added += 1
         }
+
+        for entry in sheets {
+            added += await importCue(entry, context: context)
+        }
+
         try? context.save()
         return added
+    }
+
+    private struct CueEntry {
+        let cue: URL
+        let sheet: CueSheet
+        let audio: URL
+    }
+
+    private static func importCue(_ entry: CueEntry, context: ModelContext) async -> Int {
+        let audioName = entry.audio.lastPathComponent
+        removePlainTracks(for: audioName, context: context)
+
+        let info = await metadata(for: entry.audio)
+        var created = 0
+
+        for cueTrack in entry.sheet.tracks {
+            let title = resolvedTitle(cueTrack: cueTrack, sheet: entry.sheet, audio: entry.audio)
+            let artist = cueTrack.performer.isEmpty ? entry.sheet.performer : cueTrack.performer
+            let duration = resolvedDuration(cueTrack: cueTrack, fileDuration: info.duration)
+            let end = cueTrack.end > cueTrack.start ? cueTrack.end : 0
+
+            let track = Track(fileName: audioName,
+                              title: title,
+                              artist: artist,
+                              album: entry.sheet.album,
+                              duration: duration,
+                              artwork: info.artwork,
+                              cueStart: cueTrack.start,
+                              cueEnd: end,
+                              cueFile: entry.cue.lastPathComponent)
+            context.insert(track)
+            created += 1
+        }
+        return created
+    }
+
+    private static func resolvedTitle(cueTrack: CueTrack, sheet: CueSheet, audio: URL) -> String {
+        if !cueTrack.title.isEmpty { return cueTrack.title }
+        if !sheet.album.isEmpty { return sheet.album }
+        return audio.deletingPathExtension().lastPathComponent
+    }
+
+    private static func resolvedDuration(cueTrack: CueTrack, fileDuration: Double) -> Double {
+        if cueTrack.end > cueTrack.start { return cueTrack.end - cueTrack.start }
+        if fileDuration > cueTrack.start { return fileDuration - cueTrack.start }
+        return fileDuration
+    }
+
+    private static func removePlainTracks(for audioName: String, context: ModelContext) {
+        let existing = (try? context.fetch(FetchDescriptor<Track>())) ?? []
+        for track in existing where track.fileName == audioName && !track.isCueTrack {
+            context.delete(track)
+        }
+    }
+
+    /// Finds an audio file in the library by cue FILE name, ignoring case and extension.
+    private static func findAudio(named name: String) -> URL? {
+        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+        let audio = files.filter { $0.pathExtension.lowercased() != "cue" }
+        let target = (name as NSString).lastPathComponent
+        if let exact = audio.first(where: { $0.lastPathComponent.caseInsensitiveCompare(target) == .orderedSame }) {
+            return exact
+        }
+        let base = (target as NSString).deletingPathExtension
+        return audio.first {
+            ($0.lastPathComponent as NSString).deletingPathExtension.caseInsensitiveCompare(base) == .orderedSame
+        }
     }
 
     private static func uniqueName(for proposed: String) -> String {

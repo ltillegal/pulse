@@ -144,7 +144,7 @@ struct PlaylistDetailView: View {
 
     private var items: [Track] {
         playlist.trackFileNames.compactMap { name in
-            tracks.first { $0.fileName == name }
+            tracks.first { $0.id == name || $0.fileName == name }
         }
     }
 
@@ -205,7 +205,7 @@ struct PlaylistDetailView: View {
     }
 
     private func remove(_ track: Track) {
-        playlist.trackFileNames.removeAll { $0 == track.fileName }
+        playlist.trackFileNames.removeAll { $0 == track.id || $0 == track.fileName }
         try? context.save()
         Haptics.warning()
     }
