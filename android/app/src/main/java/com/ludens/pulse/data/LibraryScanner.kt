@@ -27,7 +27,8 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
 
     suspend fun scan(): Int = withContext(Dispatchers.IO) {
         val encoding = TagEncoding.fromId(AppSettings(context).tagEncoding)
-        val audio = queryAudioSafe(encoding)
+        val indexed = queryAudioSafe(encoding)
+        val audio = indexed + queryLooseFiles(audioPaths = indexed.map { it.path }.toSet())
         val byPath = audio.associateBy { it.path }
         val byFileName = audio.groupBy { File(it.path).name }
         val usedPaths = mutableSetOf<String>()
@@ -113,6 +114,58 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
             }
         }
     }
+
+    /// Formats MediaStore rarely indexes as music (WavPack, DSD, Musepack, TAK, WMA...).
+    private val looseExtensions = listOf("wv", "dsf", "dff", "mpc", "tta", "tak", "aif", "aiff", "wma", "mka")
+
+    /// ExoPlayer has no extractors for these, but the platform MediaPlayer usually does,
+    /// so they are listed and played through the fallback path.
+    private fun queryLooseFiles(audioPaths: Set<String>): List<AudioRow> {
+        val selection = looseExtensions.joinToString(" OR ") { "LOWER(_data) LIKE '%.${it}'" }
+        val projection = arrayOf(
+            MediaStore.Files.FileColumns._ID,
+            MediaStore.Files.FileColumns.DATA,
+            MediaStore.Files.FileColumns.TITLE
+        )
+        val rows = mutableListOf<AudioRow>()
+        val uri = MediaStore.Files.getContentUri("external")
+        runCatching {
+            context.contentResolver.query(uri, projection, "($selection)", null, null)?.use { cursor ->
+                val idIndex = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
+                val dataIndex = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DATA)
+                val titleIndex = cursor.getColumnIndex(MediaStore.Files.FileColumns.TITLE)
+                while (cursor.moveToNext()) {
+                    val path = cursor.getString(dataIndex) ?: continue
+                    if (path in audioPaths) continue
+                    val file = File(path)
+                    if (!file.exists()) continue
+                    val id = cursor.getLong(idIndex)
+                    rows += AudioRow(
+                        uri = ContentUris.withAppendedId(uri, id).toString(),
+                        path = path,
+                        title = cursor.getString(titleIndex)?.takeIf { it.isNotBlank() } ?: file.nameWithoutExtension,
+                        artist = "",
+                        album = file.parentFile?.name ?: "",
+                        albumId = 0,
+                        durationMs = readDuration(path),
+                        genre = "",
+                        year = 0
+                    )
+                }
+            }
+        }
+        return rows
+    }
+
+    private fun readDuration(path: String): Long = runCatching {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(path)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+        } finally {
+            retriever.release()
+        }
+    }.getOrDefault(0L)
 
     /// Some vendor builds (Huawei EMUI) do not expose `genre`/`year` columns.
     private fun queryAudioSafe(encoding: TagEncoding): List<AudioRow> =

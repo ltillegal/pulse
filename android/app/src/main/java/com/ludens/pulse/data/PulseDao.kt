@@ -18,6 +18,9 @@ interface PulseDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(tracks: List<TrackEntity>)
 
+    @Query("SELECT * FROM tracks WHERE uri = :uri LIMIT 1")
+    suspend fun trackByUri(uri: String): TrackEntity?
+
     @Query("DELETE FROM tracks")
     suspend fun clearTracks()
 

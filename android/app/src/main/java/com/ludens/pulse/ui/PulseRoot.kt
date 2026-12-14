@@ -16,6 +16,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +44,15 @@ fun PulseRoot() {
 
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var showPlayer by rememberSaveable { mutableStateOf(false) }
+
+    val openRequest = app.openRequest
+    LaunchedEffect(openRequest) {
+        val uri = openRequest ?: return@LaunchedEffect
+        app.consumeOpenRequest()
+        player.playUri(uri, null)
+        showPlayer = true
+    }
+
 
     PulseTheme(settings.theme) {
         val palette = settings.theme.palette()
