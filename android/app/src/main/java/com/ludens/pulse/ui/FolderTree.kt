@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Folder
@@ -98,24 +99,30 @@ fun FoldersHierarchyContent(
     val node = remember(path, root) {
         descend(if (path == root.path) root else findNode(root, path) ?: root)
     }
+    val internalLabel = stringResource(R.string.internal_storage)
+    val sdLabel = stringResource(R.string.sd_card)
 
     Column(Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = {
-                val parent = node.path.substringBeforeLast('/', node.path)
-                path = if (parent.length < base.length) base else parent
-            }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = palette.text)
+            if (node.path != base) {
+                IconButton(onClick = {
+                    val parent = node.path.substringBeforeLast('/', node.path)
+                    path = if (parent.length < base.length) base else parent
+                }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = palette.text)
+                }
+            } else {
+                Spacer(Modifier.width(48.dp))
             }
             Icon(Icons.Filled.Folder, contentDescription = null, tint = palette.accent)
             Spacer(Modifier.width(8.dp))
             Text(
                 node.path.removePrefix(base).trim('/').split('/')
                     .filter { it.isNotEmpty() }
-                    .joinToString(" / ") { storageLabel(it) }
+                    .joinToString(" / ") { storageLabel(it, internalLabel, sdLabel) }
                     .ifEmpty { stringResource(R.string.folders_hierarchy) },
                 color = palette.text,
                 style = MaterialTheme.typography.titleMedium,
@@ -140,15 +147,14 @@ fun FoldersHierarchyContent(
                 ) {
                     Icon(Icons.Filled.Folder, contentDescription = null, tint = palette.accent)
                     Spacer(Modifier.width(12.dp))
-                    Text(storageLabel(child.name), color = palette.text, modifier = Modifier.weight(1f), maxLines = 1,
+                    Text(storageLabel(child.name, internalLabel, sdLabel), color = palette.text, modifier = Modifier.weight(1f), maxLines = 1,
                         overflow = TextOverflow.Ellipsis)
                     Text(stringResource(R.string.tracks_count, child.trackCount()), color = palette.textDim,
                         style = MaterialTheme.typography.labelSmall)
                 }
             }
 
-            items(node.tracks, key = { it.id }) { track ->
-                val index = node.tracks.indexOf(track)
+            itemsIndexed(node.tracks, key = { _, track -> track.id }) { index, track ->
                 TrackRow(track, palette, onClick = { player.play(node.tracks, index) })
             }
         }
@@ -173,8 +179,8 @@ private fun findNode(node: FolderNode, path: String): FolderNode? {
 }
 
 /// Storage roots get human names instead of volume ids.
-fun storageLabel(name: String): String = when {
-    name.equals("emulated", true) || name.equals("sdcard0", true) -> "Internal storage"
-    name.matches(Regex("[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}")) -> "SD card"
+private fun storageLabel(name: String, internalLabel: String, sdLabel: String): String = when {
+    name.equals("emulated", true) || name.equals("sdcard0", true) -> internalLabel
+    name.matches(Regex("[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}")) -> sdLabel
     else -> name
 }

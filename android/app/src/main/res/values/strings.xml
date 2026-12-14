@@ -104,4 +104,7 @@
     <string name="all_files_granted">Granted</string>
     <string name="all_files_needed">Needed on Android 11+ for CUE sheets, WavPack and folder art</string>
     <string name="grant">Allow</string>
+    <string name="internal_storage">Internal storage</string>
+    <string name="sd_card">SD card</string>
+    <string name="scan_failed">Library scan failed</string>
 </resources>

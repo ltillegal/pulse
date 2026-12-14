@@ -119,7 +119,8 @@ fun LibraryScreen(player: PlaybackViewModel) {
             scanning = true
             val count = runCatching { app.scanner.scan() }.getOrElse { error ->
                 scanning = false
-                Toast.makeText(context, error.message ?: "scan failed", Toast.LENGTH_LONG).show()
+                val detail = error.message?.let { ": $it" } ?: ""
+                Toast.makeText(context, context.getString(R.string.scan_failed) + detail, Toast.LENGTH_LONG).show()
                 return@launch
             }
             scanning = false
@@ -344,7 +345,7 @@ private fun CategoryContent(
     onAddToPlaylist: (List<TrackEntity>) -> Unit
 ) {
     val sort = TrackSort.valueOf(sortName)
-    var sortMenuOpen by remember { mutableStateOf(false) }
+    var sortMenuOpen by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(category) { onSelectionChange(emptySet()) }
     val unknownArtist = stringResource(R.string.unknown_artist)
@@ -613,6 +614,7 @@ private fun SongsList(
     onToggleSelection: (TrackEntity) -> Unit
 ) {
     val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     val selecting = selection.isNotEmpty()
 
     val indexByLetter = remember(tracks) {
@@ -662,7 +664,7 @@ private fun SongsList(
                         modifier = Modifier
                             .clickable {
                                 indexByLetter[letter]?.let { target ->
-                                    kotlinx.coroutines.MainScope().launch { listState.scrollToItem(target) }
+                                    scope.launch { listState.scrollToItem(target) }
                                 }
                             }
                             .padding(vertical = 1.dp, horizontal = 2.dp)

@@ -104,4 +104,7 @@
     <string name="all_files_granted">مجاز است</string>
     <string name="all_files_needed">برای Android 11+ به‌خاطر CUE و WavPack و جلد پوشه لازم است</string>
     <string name="grant">اجازه دادن</string>
+    <string name="internal_storage">حافظهٔ داخلی</string>
+    <string name="sd_card">کارت SD</string>
+    <string name="scan_failed">اسکن کتابخانه ناموفق بود</string>
 </resources>
