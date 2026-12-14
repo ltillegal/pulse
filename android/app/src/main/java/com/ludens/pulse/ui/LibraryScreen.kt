@@ -463,10 +463,20 @@ private fun SmartListContent(
     }
 }
 
+private fun formatQuality(track: TrackEntity): String {
+    val rate = track.sampleRate
+    val bits = track.bitsPerSample
+    return when {
+        track.format == "flac" && rate > 0 && bits > 0 -> "flac ${bits}/${rate / 1000}"
+        track.format.isNotBlank() -> track.format
+        else -> ""
+    }
+}
+
 private fun trackMeta(track: TrackEntity): String {
-    val format = track.format
-    return if (format.isBlank()) formatDuration(track.durationMs)
-    else "${formatDuration(track.durationMs)} | $format"
+    val quality = formatQuality(track)
+    return if (quality.isBlank()) formatDuration(track.durationMs)
+    else "${formatDuration(track.durationMs)} | $quality"
 }
 
 @Composable

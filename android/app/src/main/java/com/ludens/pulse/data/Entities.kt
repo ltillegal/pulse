@@ -20,6 +20,8 @@ data class TrackEntity(
     val folder: String = "",
     val genre: String = "",
     val format: String = "",
+    val sampleRate: Int = 0,
+    val bitsPerSample: Int = 0,
     val year: Int = 0,
     val playCount: Int = 0,
     val lastPlayedAt: Long = 0,

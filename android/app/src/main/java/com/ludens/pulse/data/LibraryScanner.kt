@@ -8,6 +8,7 @@ import android.provider.MediaStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileInputStream
 
 /// Builds the library from what is already on the phone: MediaStore audio plus CUE sheets.
 /// Files are never copied into the app.
@@ -56,7 +57,9 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
                     folder = File(row.path).parent ?: "",
                     genre = row.genre,
                     year = row.year,
-                    format = File(row.path).extension.lowercase()
+                    format = File(row.path).extension.lowercase(),
+                    sampleRate = if (row.path.endsWith(".flac", true)) flacInfo(row.path)?.first ?: 0 else 0,
+                    bitsPerSample = if (row.path.endsWith(".flac", true)) flacInfo(row.path)?.second ?: 0 else 0
                 )
             }
 
@@ -64,6 +67,27 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
         dao.insertAll(tracks)
         tracks.size
     }
+
+    /// Reads sample rate and bit depth out of a FLAC STREAMINFO block.
+    private fun flacInfo(path: String): Pair<Int, Int>? = runCatching {
+        FileInputStream(path).use { stream ->
+            val header = ByteArray(42)
+            if (stream.read(header) < 42) return@use null
+            if (header[0] != 'f'.code.toByte() || header[1] != 'L'.code.toByte() ||
+                header[2] != 'a'.code.toByte() || header[3] != 'C'.code.toByte()
+            ) return@use null
+
+            // 4 magic bytes + 4 metadata header bytes, then STREAMINFO:
+            // 10 fixed bytes, then 8 bytes with rate/channels/depth/total samples.
+            var packed = 0L
+            for (index in 18..25) {
+                packed = (packed shl 8) or (header[index].toLong() and 0xFF)
+            }
+            val sampleRate = (packed shr 44).toInt()
+            val bits = ((packed shr 36) and 0x1F).toInt() + 1
+            sampleRate to bits
+        }
+    }.getOrNull()
 
     /// In-folder artwork: cover/folder/albumart/front in common image formats.
     private fun folderArt(filePath: String): String? {
@@ -347,6 +371,8 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
                 genre = row.genre,
                 year = row.year,
                 format = "cue",
+                sampleRate = flacInfo(audioPath)?.first ?: 0,
+                bitsPerSample = flacInfo(audioPath)?.second ?: 0,
                 startMs = start,
                 endMs = end,
                 trackNumber = numbers.getOrElse(index) { index + 1 },
