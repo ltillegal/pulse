@@ -29,7 +29,6 @@ class PlaybackService : MediaSessionService() {
         }
 
         EqualizerManager.attach(this, audioSessionId)
-        Spectrum.start()
         player.addListener(object : androidx.media3.common.Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
 
@@ -41,7 +40,6 @@ class PlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onDestroy() {
-        com.ludens.pulse.ui.Spectrum.release()
         mediaSession?.run {
             player.release()
             release()

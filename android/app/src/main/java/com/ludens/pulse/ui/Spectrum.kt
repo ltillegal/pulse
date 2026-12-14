@@ -43,6 +43,10 @@ object Spectrum {
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state
 
+    /// Changes only when the analyser starts/stops, unlike `state` which ticks at 20 Hz.
+    private val _active = MutableStateFlow(false)
+    val active: StateFlow<Boolean> = _active
+
     private var sampleRate = 44100
     private var channels = 2
     private val ring = FloatArray(RING_SIZE)
@@ -83,6 +87,7 @@ object Spectrum {
     /** PCM16 little endian frames straight from the decoder. */
     fun pushPcm(data: ByteArray) {
         if (channels <= 0) return
+        if (loop == null) start()
         val frameBytes = 2 * channels
         var offset = 0
         synchronized(ring) {
@@ -123,6 +128,7 @@ object Spectrum {
             writeIndex = 0
             pendingSamples = 0
         }
+        _active.value = false
         _state.value = State()
     }
 
@@ -168,6 +174,7 @@ object Spectrum {
             peaks[bar] = maxOf(smoothed[bar], peaks[bar] * 0.90f)
         }
 
+        _active.value = true
         _state.value = State(active = true, bars = smoothed.copyOf(), peaks = peaks.copyOf())
     }
 

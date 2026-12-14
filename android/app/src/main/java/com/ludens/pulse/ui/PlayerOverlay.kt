@@ -30,6 +30,11 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Equalizer
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -91,8 +96,40 @@ fun PlayerOverlay(
             }
 
             item {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Artwork(uri = player.current?.artworkUri, size = 240.dp, corner = 16.dp)
+                var posterSpectrum by rememberSaveable { mutableStateOf(false) }
+                val analyserActive by Spectrum.active.collectAsStateWithLifecycle()
+                val showSpectrum = posterSpectrum && analyserActive
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { posterSpectrum = !posterSpectrum },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (showSpectrum) {
+                        Box(
+                            modifier = Modifier
+                                .size(240.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(palette.panel.copy(alpha = 0.55f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            SpectrumBars(palette, Modifier.padding(horizontal = 10.dp).height(170.dp))
+                        }
+                    } else {
+                        Artwork(uri = player.current?.artworkUri, size = 240.dp, corner = 16.dp)
+                    }
+
+                    // Small hint that the poster is tappable.
+                    Icon(
+                        imageVector = Icons.Filled.Equalizer,
+                        contentDescription = null,
+                        tint = palette.textDim.copy(alpha = 0.6f),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(14.dp)
+                            .size(18.dp)
+                    )
                 }
             }
 
@@ -117,9 +154,6 @@ fun PlayerOverlay(
                     )
 
                     Spacer(Modifier.height(10.dp))
-                    if (player.isPlaying) {
-                        SpectrumBars(palette, Modifier.padding(top = 6.dp))
-                    }
 
                     Slider(
                         value = player.progress,
