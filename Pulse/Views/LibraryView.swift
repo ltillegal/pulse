@@ -61,6 +61,7 @@ struct LibraryView: View {
     @State private var search = ""
     @State private var showingImporter = false
     @State private var importedMessage: String?
+    @State private var pendingDelete: Track?
 
     private var theme: Palette { themeStore.theme.palette }
 
@@ -80,9 +81,22 @@ struct LibraryView: View {
     }
 
     private var albums: [(name: String, tracks: [Track])] {
-        let grouped = Dictionary(grouping: filtered) { $0.album.isEmpty ? $0.artist : $0.album }
+        // Same album title by different artists is a different album.
+        let grouped = Dictionary(grouping: filtered) { "\($0.album)\u{1F}\($0.artist)" }
         return grouped
-            .map { (name: $0.key.isEmpty ? L10n.t("Unknown album") : $0.key, tracks: $0.value) }
+            .map { _, tracks in
+                let album = tracks.first?.album ?? ""
+                let artist = tracks.first?.artist ?? ""
+                let name: String
+                if !album.isEmpty {
+                    name = album
+                } else if !artist.isEmpty {
+                    name = artist
+                } else {
+                    name = L10n.t("Unknown album")
+                }
+                return (name: name, tracks: tracks)
+            }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
@@ -118,6 +132,12 @@ struct LibraryView: View {
                                         Text(L10n.t("Play"))
                                     }
                                     playlistMenu(for: track)
+                                    Divider()
+                                    Button(role: .destructive) {
+                                        pendingDelete = track
+                                    } label: {
+                                        Text(L10n.t("Delete"))
+                                    }
                                 }
                             }
                         }
@@ -156,6 +176,7 @@ struct LibraryView: View {
             } message: {
                 Text(importedMessage ?? "")
             }
+            .deleteConfirmation($pendingDelete, context: context, playlists: playlists, player: player)
         }
     }
 
@@ -275,6 +296,7 @@ struct SongListScreen: View {
     let tracks: [Track]
 
     @State private var search = ""
+    @State private var pendingDelete: Track?
 
     private var theme: Palette { themeStore.theme.palette }
 
@@ -324,6 +346,12 @@ struct SongListScreen: View {
                                 Text(L10n.t("Add to playlist"))
                             }
                         }
+                        Divider()
+                        Button(role: .destructive) {
+                            pendingDelete = track
+                        } label: {
+                            Text(L10n.t("Delete"))
+                        }
                     }
                 }
             }
@@ -333,6 +361,7 @@ struct SongListScreen: View {
         .screenBackground()
         .navigationTitle(L10n.t("Songs"))
         .searchable(text: $search, prompt: Text(L10n.t("Search")))
+        .deleteConfirmation($pendingDelete, context: context, playlists: playlists, player: player)
     }
 }
 
@@ -345,6 +374,8 @@ struct TrackCollectionScreen: View {
     let title: String
     let tracks: [Track]
     let emptyText: String
+
+    @State private var pendingDelete: Track?
 
     private var theme: Palette { themeStore.theme.palette }
 
@@ -383,6 +414,12 @@ struct TrackCollectionScreen: View {
                                         Text(L10n.t("Add to playlist"))
                                     }
                                 }
+                                Divider()
+                                Button(role: .destructive) {
+                                    pendingDelete = track
+                                } label: {
+                                    Text(L10n.t("Delete"))
+                                }
                             }
                         }
                     }
@@ -393,6 +430,7 @@ struct TrackCollectionScreen: View {
         }
         .screenBackground()
         .navigationTitle(title)
+        .deleteConfirmation($pendingDelete, context: context, playlists: playlists, player: player)
     }
 }
 
@@ -461,5 +499,64 @@ struct ArtistsScreen: View {
         }
         .screenBackground()
         .navigationTitle(L10n.t("Artists"))
+    }
+}
+
+@MainActor
+enum TrackLibrary {
+    /// Deletes a track, its file (when no other CUE window uses it) and its playlist entries.
+    static func delete(_ track: Track, from context: ModelContext, playlists: [Playlist], player: PlayerEngine?) {
+        if player?.current?.id == track.id { player?.stop() }
+        playlists.forEach { playlist in
+            playlist.trackFileNames.removeAll { $0 == track.id }
+        }
+        let fileName = track.fileName
+        let stillUsed = ((try? context.fetch(FetchDescriptor<Track>())) ?? []).contains {
+            $0.id != track.id && $0.fileName == fileName
+        }
+        context.delete(track)
+        try? context.save()
+        if !stillUsed {
+            try? FileManager.default.removeItem(at: Importer.directory.appendingPathComponent(fileName))
+        }
+    }
+}
+
+private struct DeleteConfirmation: ViewModifier {
+    @Binding var track: Track?
+    let context: ModelContext
+    let playlists: [Playlist]
+    let player: PlayerEngine
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog(
+            L10n.t("Delete track?"),
+            isPresented: Binding(
+                get: { track != nil },
+                set: { if !$0 { track = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button(L10n.t("Delete"), role: .destructive) {
+                if let pending = track {
+                    TrackLibrary.delete(pending, from: context, playlists: playlists, player: player)
+                }
+                track = nil
+            }
+            Button(L10n.t("Cancel"), role: .cancel) { track = nil }
+        } message: {
+            Text(L10n.t("The file is removed from the library and from the device."))
+        }
+    }
+}
+
+extension View {
+    func deleteConfirmation(
+        _ track: Binding<Track?>,
+        context: ModelContext,
+        playlists: [Playlist],
+        player: PlayerEngine
+    ) -> some View {
+        modifier(DeleteConfirmation(track: track, context: context, playlists: playlists, player: player))
     }
 }

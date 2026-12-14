@@ -42,3 +42,6 @@
 "Long tracks" = "Длинные треки";
 "Nothing here yet" = "Пока ничего нет";
 "Import failed" = "Импорт не удался";
+"Delete" = "Удалить";
+"Delete track?" = "Удалить трек?";
+"The file is removed from the library and from the device." = "Файл будет удалён из библиотеки и с устройства.";

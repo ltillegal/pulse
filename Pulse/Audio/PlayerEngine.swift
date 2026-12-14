@@ -69,6 +69,19 @@ final class PlayerEngine: NSObject, ObservableObject, AVAudioPlayerDelegate {
         updateNowPlaying()
     }
 
+    func stop() {
+        player?.stop()
+        player = nil
+        isPlaying = false
+        stopTimer()
+        queue = []
+        queueIndex = 0
+        current = nil
+        elapsed = 0
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        MPNowPlayingInfoCenter.default().playbackState = .stopped
+    }
+
     func next() {
         guard canGoNext else {
             pause()

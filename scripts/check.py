@@ -24,7 +24,7 @@ def app_swift_files() -> list[pathlib.Path]:
 
 
 def test_swift_files() -> list[pathlib.Path]:
-    return sorted(ROOT.glob("PulseUITests/**/*.swift"))
+    return sorted(ROOT.glob("PulseUITests/**/*.swift")) + sorted(ROOT.glob("PulseTests/**/*.swift"))
 
 
 def swift_files() -> list[pathlib.Path]:

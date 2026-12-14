@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "FBC57356674A3F3EC31B1652"
+               BlueprintIdentifier = "88FB4B7F8FF4CD5E768E3DAF"
                BuildableName = "Pulse.app"
                BlueprintName = "Pulse"
                ReferencedContainer = "container:Pulse.xcodeproj">
@@ -30,7 +30,7 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "FBC57356674A3F3EC31B1652"
+            BlueprintIdentifier = "88FB4B7F8FF4CD5E768E3DAF"
             BuildableName = "Pulse.app"
             BlueprintName = "Pulse"
             ReferencedContainer = "container:Pulse.xcodeproj">
@@ -41,7 +41,17 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "9607BA34978C2E3063ADB116"
+               BlueprintIdentifier = "247AEE2E7FDDFA920560FC6C"
+               BuildableName = "PulseTests.xctest"
+               BlueprintName = "PulseTests"
+               ReferencedContainer = "container:Pulse.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "3FEB71A0BEEB8ABB5B91E5EE"
                BuildableName = "PulseUITests.xctest"
                BlueprintName = "PulseUITests"
                ReferencedContainer = "container:Pulse.xcodeproj">
@@ -63,7 +73,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "FBC57356674A3F3EC31B1652"
+            BlueprintIdentifier = "88FB4B7F8FF4CD5E768E3DAF"
             BuildableName = "Pulse.app"
             BlueprintName = "Pulse"
             ReferencedContainer = "container:Pulse.xcodeproj">
@@ -80,7 +90,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "FBC57356674A3F3EC31B1652"
+            BlueprintIdentifier = "88FB4B7F8FF4CD5E768E3DAF"
             BuildableName = "Pulse.app"
             BlueprintName = "Pulse"
             ReferencedContainer = "container:Pulse.xcodeproj">

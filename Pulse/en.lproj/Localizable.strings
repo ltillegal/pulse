@@ -42,3 +42,6 @@
 "Long tracks" = "Long tracks";
 "Nothing here yet" = "Nothing here yet";
 "Import failed" = "Import failed";
+"Delete" = "Delete";
+"Delete track?" = "Delete track?";
+"The file is removed from the library and from the device." = "The file is removed from the library and from the device.";

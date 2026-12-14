@@ -42,3 +42,6 @@
 "Long tracks" = "آهنگ‌های بلند";
 "Nothing here yet" = "هنوز چیزی نیست";
 "Import failed" = "ورود ناموفق بود";
+"Delete" = "حذف";
+"Delete track?" = "حذف آهنگ؟";
+"The file is removed from the library and from the device." = "فایل از کتابخانه و دستگاه حذف می‌شود.";
