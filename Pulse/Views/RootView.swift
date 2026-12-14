@@ -42,6 +42,7 @@ struct RootView: View {
                 }
         }
         .tint(theme.accent)
+        .preferredColorScheme(themeStore.theme.isLight ? .light : .dark)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if player.current != nil {
                 MiniPlayer(onOpen: { showingPlayer = true })
