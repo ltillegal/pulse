@@ -74,6 +74,17 @@ Not implemented (platform or effort limits): native C engine, Bluetooth codec ma
 WavPack/Musepack decoders, ReplayGain, crossfade, tag editing, m3u import/export, A-Z fast scroll.
 Some vendor ROMs (Huawei EMUI) expose no genre/year columns, so those categories collapse to one group.
 
+
+### Versioning
+
+Patch releases keep the 1.9 line until 2.0: `1.9.1`, `1.9.2`, `1.9.3`, … then `2.0`.
+`versionCode` grows by one on every build (it drives the in-app update check), the
+`versionName` is the human label. Bump it with:
+
+```bash
+cd android && ./scripts/bump-version.sh 1.9.2
+```
+
 ### Updates
 
 The app checks `https://raw.githubusercontent.com/ltillegal/pulse-builds/main/latest.json`
