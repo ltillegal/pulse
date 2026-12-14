@@ -1,0 +1,260 @@
+package com.ludens.pulse.playback
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.support.v4.media.MediaMetadataCompat
+import android.support.v4.media.session.MediaSessionCompat
+import android.support.v4.media.session.PlaybackStateCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.media.app.NotificationCompat.MediaStyle
+import androidx.media.session.MediaButtonReceiver
+import com.ludens.pulse.R
+import com.ludens.pulse.data.TrackEntity
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/// Plays formats ExoPlayer cannot read (APE, WMA) through the platform MediaPlayer.
+/// Owns a media session, so the notification and the lock screen keep working.
+object CompatPlayback {
+    data class State(
+        val active: Boolean = false,
+        val playing: Boolean = false,
+        val positionMs: Long = 0,
+        val durationMs: Long = 0
+    )
+
+    private const val CHANNEL_ID = "compat_playback"
+    private const val NOTIFICATION_ID = 4101
+
+    private val _state = MutableStateFlow(State())
+    val state: StateFlow<State> = _state
+
+    private var player: MediaPlayer? = null
+    private var session: MediaSessionCompat? = null
+    private var appContext: Context? = null
+    private var current: TrackEntity? = null
+    private var onFinished: (() -> Unit)? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private val endRunnable = Runnable { finish(advance = true) }
+
+    fun start(context: Context, track: TrackEntity, onFinished: () -> Unit) {
+        stop()
+        appContext = context.applicationContext
+        current = track
+        this.onFinished = onFinished
+
+        val created = MediaPlayer()
+        player = created
+        runCatching {
+            created.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+            )
+            created.setDataSource(context, Uri.parse(track.uri))
+            created.setOnPreparedListener { prepared ->
+                if (track.startMs > 0) prepared.seekTo(track.startMs.toInt())
+                prepared.start()
+                val span = if (track.endMs > track.startMs) track.endMs - track.startMs else 0L
+                _state.value = State(
+                    active = true,
+                    playing = true,
+                    positionMs = 0,
+                    durationMs = span.takeIf { it > 0 } ?: prepared.duration.toLong()
+                )
+                if (span > 0) handler.postDelayed(endRunnable, span)
+                publish(track)
+            }
+            created.setOnCompletionListener { finish(advance = true) }
+            created.setOnErrorListener { _, _, _ ->
+                finish(advance = true)
+                true
+            }
+            created.prepareAsync()
+        }.onFailure { finish(advance = false) }
+    }
+
+    fun toggle() {
+        val active = player ?: return
+        runCatching {
+            if (active.isPlaying) active.pause() else active.start()
+        }
+        _state.value = _state.value.copy(playing = runCatching { active.isPlaying }.getOrDefault(false))
+        current?.let { publish(it) }
+    }
+
+    fun seekTo(positionMs: Long) {
+        val active = player ?: return
+        val track = current ?: return
+        val target = (track.startMs + positionMs).coerceAtLeast(0)
+        runCatching { active.seekTo(target.toInt()) }
+        _state.value = _state.value.copy(positionMs = positionMs)
+        current?.let { publish(it) }
+    }
+
+    fun stop() {
+        handler.removeCallbacks(endRunnable)
+        player?.let { active ->
+            runCatching {
+                active.setOnPreparedListener(null)
+                active.setOnCompletionListener(null)
+                active.setOnErrorListener(null)
+                if (active.isPlaying) active.stop()
+                active.release()
+            }
+        }
+        player = null
+        session?.let { active ->
+            runCatching {
+                active.isActive = false
+                active.release()
+            }
+        }
+        session = null
+        appContext?.let { context ->
+            runCatching { NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID) }
+        }
+        current = null
+        _state.value = State()
+    }
+
+    /// Called by the UI loop so the slider keeps moving.
+    fun refreshPosition() {
+        val active = player ?: return
+        val track = current ?: return
+        val state = _state.value
+        if (!state.active) return
+        runCatching {
+            val offset = track.startMs
+            _state.value = state.copy(
+                playing = active.isPlaying,
+                positionMs = (active.currentPosition - offset).coerceAtLeast(0)
+            )
+        }
+    }
+
+    private fun finish(advance: Boolean) {
+        val callback = onFinished
+        stop()
+        if (advance) callback?.invoke()
+    }
+
+    private fun publish(track: TrackEntity) {
+        val context = appContext ?: return
+        val active = session ?: createSession(context).also { session = it }
+
+        active.setMetadata(
+            MediaMetadataCompat.Builder()
+                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, track.title)
+                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, track.artist)
+                .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, track.album)
+                .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, _state.value.durationMs)
+                .apply { track.artworkUri?.let { putString(MediaMetadataCompat.METADATA_KEY_ART_URI, it) } }
+                .build()
+        )
+
+        val state = _state.value
+        active.setPlaybackState(
+            PlaybackStateCompat.Builder()
+                .setActions(
+                    PlaybackStateCompat.ACTION_PLAY_PAUSE or
+                        PlaybackStateCompat.ACTION_PLAY or
+                        PlaybackStateCompat.ACTION_PAUSE or
+                        PlaybackStateCompat.ACTION_SEEK_TO or
+                        PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
+                        PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
+                        PlaybackStateCompat.ACTION_STOP
+                )
+                .setState(
+                    if (state.playing) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED,
+                    state.positionMs,
+                    1f
+                )
+                .build()
+        )
+
+        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, buildNotification(context, active, track, state))
+    }
+
+    private fun createSession(context: Context): MediaSessionCompat {
+        val created = MediaSessionCompat(context, "OverSoundCompat")
+        created.setCallback(object : MediaSessionCompat.Callback() {
+            override fun onPlay() { if (_state.value.playing.not()) toggle() }
+            override fun onPause() { if (_state.value.playing) toggle() }
+            override fun onStop() { stop() }
+            override fun onSkipToNext() { finish(advance = true) }
+            override fun onSkipToPrevious() { finish(advance = true) }
+            override fun onSeekTo(pos: Long) {
+                val track = current ?: return
+                seekTo((pos - track.startMs).coerceAtLeast(0))
+            }
+        })
+        created.isActive = true
+        return created
+    }
+
+    private fun buildNotification(
+        context: Context,
+        session: MediaSessionCompat,
+        track: TrackEntity,
+        state: State
+    ): android.app.Notification {
+        ensureChannel(context)
+
+        val playPause = if (state.playing) PlaybackStateCompat.ACTION_PAUSE else PlaybackStateCompat.ACTION_PLAY
+        val playPauseIcon = if (state.playing) R.drawable.ic_pause else R.drawable.ic_play
+        val playPauseLabel = if (state.playing) R.string.pause else R.string.play
+
+        val contentIntent = PendingIntent.getActivity(
+            context,
+            0,
+            Intent(context, com.ludens.pulse.MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        return NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_music_note)
+            .setContentTitle(track.title)
+            .setContentText(track.subtitle)
+            .setContentIntent(contentIntent)
+            .setOngoing(state.playing)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .addAction(
+                R.drawable.ic_previous,
+                context.getString(R.string.previous),
+                MediaButtonReceiver.buildMediaButtonPendingIntent(context, PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS)
+            )
+            .addAction(
+                playPauseIcon,
+                context.getString(playPauseLabel),
+                MediaButtonReceiver.buildMediaButtonPendingIntent(context, playPause)
+            )
+            .addAction(
+                R.drawable.ic_next,
+                context.getString(R.string.next),
+                MediaButtonReceiver.buildMediaButtonPendingIntent(context, PlaybackStateCompat.ACTION_SKIP_TO_NEXT)
+            )
+            .setStyle(MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0, 1, 2))
+            .build()
+    }
+
+    private fun ensureChannel(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, context.getString(R.string.playback_channel), NotificationManager.IMPORTANCE_LOW)
+        )
+    }
+}

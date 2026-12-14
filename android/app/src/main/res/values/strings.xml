@@ -73,4 +73,8 @@
     <string name="encoding_koi8r">KOI8-R</string>
     <string name="encoding_hint">Applied when the library is scanned again.</string>
     <string name="reindexing">Rescanning library…</string>
+    <string name="pause">Pause</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="playback_channel">Fallback playback</string>
 </resources>

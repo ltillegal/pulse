@@ -73,4 +73,8 @@
     <string name="encoding_koi8r">KOI8-R</string>
     <string name="encoding_hint">در اسکن بعدی کتابخانه اعمال می‌شود.</string>
     <string name="reindexing">در حال اسکن مجدد…</string>
+    <string name="pause">مکث</string>
+    <string name="previous">قبلی</string>
+    <string name="next">بعدی</string>
+    <string name="playback_channel">پخش جایگزین</string>
 </resources>

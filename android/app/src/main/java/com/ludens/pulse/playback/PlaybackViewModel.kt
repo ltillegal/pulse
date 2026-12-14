@@ -2,8 +2,6 @@ package com.ludens.pulse.playback
 
 import android.app.Application
 import android.content.ComponentName
-import android.media.AudioAttributes
-import android.media.MediaPlayer
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,7 +17,6 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
 import com.ludens.pulse.PulseApplication
 import com.ludens.pulse.data.TrackEntity
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -46,15 +43,11 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     var durationMs by mutableStateOf(0L)
         private set
 
-    /// ExoPlayer has no APE/WMA/WavPack extractors, so those files fall back to the
-    /// platform MediaPlayer (vendor FFmpeg extractors).
-    private var compat: MediaPlayer? = null
-    private var compatTrack: TrackEntity? = null
-    private var compatEndJob: Job? = null
-
     val hasTrack: Boolean get() = current != null
     val progress: Float
         get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+
+    private val compatActive: Boolean get() = CompatPlayback.state.value.active
 
     init {
         future.addListener({
@@ -63,7 +56,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                 isPlaying = mediaController.isPlaying
                 mediaController.addListener(object : Player.Listener {
                     override fun onIsPlayingChanged(playing: Boolean) {
-                        isPlaying = playing
+                        if (!compatActive) isPlaying = playing
                     }
 
                     override fun onPlayerError(error: PlaybackException) {
@@ -90,19 +83,19 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
         viewModelScope.launch {
             while (true) {
-                compat?.let { player ->
-                    val track = compatTrack
-                    runCatching {
-                        isPlaying = player.isPlaying
-                        val offset = track?.startMs ?: 0L
-                        positionMs = (player.currentPosition - offset).coerceAtLeast(0)
+                CompatPlayback.refreshPosition()
+                val fallback = CompatPlayback.state.value
+                if (fallback.active) {
+                    isPlaying = fallback.playing
+                    positionMs = fallback.positionMs
+                    if (fallback.durationMs > 0) durationMs = fallback.durationMs
+                } else {
+                    controller?.let { mediaController ->
+                        positionMs = mediaController.currentPosition.coerceAtLeast(0)
+                        val duration = mediaController.duration
+                        if (duration > 0) durationMs = duration
+                        if (mediaController.mediaItemCount > 0) index = mediaController.currentMediaItemIndex
                     }
-                }
-                controller?.let { mediaController ->
-                    positionMs = mediaController.currentPosition.coerceAtLeast(0)
-                    val duration = mediaController.duration
-                    if (duration > 0) durationMs = duration
-                    if (mediaController.mediaItemCount > 0) index = mediaController.currentMediaItemIndex
                 }
                 delay(500)
             }
@@ -129,6 +122,8 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         val mediaController = controller ?: return
         if (tracks.isEmpty()) return
 
+        CompatPlayback.stop()
+
         queue = tracks
         index = startIndex.coerceIn(0, tracks.lastIndex)
         current = queue.getOrNull(index)
@@ -140,26 +135,22 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun toggle() {
-        compat?.let { player ->
-            runCatching { if (player.isPlaying) player.pause() else player.start() }
-            isPlaying = runCatching { player.isPlaying }.getOrDefault(isPlaying)
+        if (compatActive) {
+            CompatPlayback.toggle()
+            isPlaying = CompatPlayback.state.value.playing
             return
         }
         controller?.let { if (it.isPlaying) it.pause() else it.play() }
     }
 
     fun next() {
-        if (compat != null) {
-            stopCompat()
-            controller?.seekToNextMediaItem()
-            return
-        }
+        if (compatActive) CompatPlayback.stop()
         controller?.seekToNextMediaItem()
     }
 
     fun previous() {
-        if (compat != null) {
-            stopCompat()
+        if (compatActive) {
+            CompatPlayback.stop()
             controller?.seekToPreviousMediaItem()
             return
         }
@@ -169,13 +160,10 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun seekTo(fraction: Float) {
-        val player = compat
-        if (player != null) {
-            val track = compatTrack
+        if (compatActive) {
             val span = durationMs.coerceAtLeast(1)
-            val target = (span * fraction).toLong() + (track?.startMs ?: 0L)
-            runCatching { player.seekTo(target.toInt()) }
-            positionMs = (target - (track?.startMs ?: 0L)).coerceAtLeast(0)
+            CompatPlayback.seekTo((span * fraction).toLong())
+            positionMs = CompatPlayback.state.value.positionMs
             return
         }
         controller?.let {
@@ -184,80 +172,15 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /// ExoPlayer cannot read APE/WMA: hand those files to the platform player.
     private fun startCompat() {
         val track = current ?: return
-        stopCompat()
-
-        val player = MediaPlayer()
-        compat = player
-        compatTrack = track
-
-        runCatching {
-            player.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build()
-            )
-            player.setDataSource(app, Uri.parse(track.uri))
-            player.setOnPreparedListener { prepared ->
-                if (track.startMs > 0) prepared.seekTo(track.startMs.toInt())
-                prepared.start()
-                isPlaying = true
-                durationMs = if (track.endMs > track.startMs) {
-                    track.endMs - track.startMs
-                } else {
-                    prepared.duration.toLong().takeIf { it > 0 } ?: track.durationMs
-                }
-                positionMs = 0
-                scheduleCompatEnd(track)
-            }
-            player.setOnCompletionListener { finishCompat(advance = true) }
-            player.setOnErrorListener { _, _, _ ->
-                finishCompat(advance = true)
-                true
-            }
-            player.prepareAsync()
-        }.onFailure {
-            finishCompat(advance = false)
-        }
-    }
-
-    /// CUE tracks are windows inside one file: stop at the window end.
-    private fun scheduleCompatEnd(track: TrackEntity) {
-        compatEndJob?.cancel()
-        if (track.endMs > track.startMs) {
-            val span = track.endMs - track.startMs
-            compatEndJob = viewModelScope.launch {
-                delay(span)
-                finishCompat(advance = true)
-            }
-        }
-    }
-
-    private fun finishCompat(advance: Boolean) {
-        stopCompat()
-        if (advance) next()
-    }
-
-    private fun stopCompat() {
-        compatEndJob?.cancel()
-        compatEndJob = null
-        compat?.let { player ->
-            runCatching {
-                player.setOnPreparedListener(null)
-                player.setOnCompletionListener(null)
-                player.setOnErrorListener(null)
-                if (player.isPlaying) player.stop()
-                player.release()
-            }
-        }
-        compat = null
-        compatTrack = null
+        CompatPlayback.start(app, track) { next() }
+        isPlaying = false
     }
 
     override fun onCleared() {
-        stopCompat()
+        CompatPlayback.stop()
         super.onCleared()
     }
 

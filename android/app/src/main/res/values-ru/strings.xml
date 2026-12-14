@@ -73,4 +73,8 @@
     <string name="encoding_koi8r">KOI8-R</string>
     <string name="encoding_hint">Применяется при повторном сканировании библиотеки.</string>
     <string name="reindexing">Пересканирование…</string>
+    <string name="pause">Пауза</string>
+    <string name="previous">Предыдущий</string>
+    <string name="next">Следующий</string>
+    <string name="playback_channel">Воспроизведение фолбэком</string>
 </resources>
