@@ -5,6 +5,7 @@ import androidx.media3.common.C
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import com.ludens.pulse.ui.Spectrum
 
 class PlaybackService : MediaSessionService() {
     private var audioSessionId = 0
@@ -15,7 +16,7 @@ class PlaybackService : MediaSessionService() {
 
         audioSessionId = (getSystemService(android.media.AudioManager::class.java)).generateAudioSessionId()
 
-        val player = ExoPlayer.Builder(this).build().apply {
+        val player = ExoPlayer.Builder(this, TapRenderersFactory(this)).build().apply {
             setAudioSessionId(audioSessionId)
             setAudioAttributes(
                 AudioAttributes.Builder()
@@ -28,12 +29,19 @@ class PlaybackService : MediaSessionService() {
         }
 
         EqualizerManager.attach(this, audioSessionId)
+        Spectrum.start()
+        player.addListener(object : androidx.media3.common.Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+
+            }
+        })
         mediaSession = MediaSession.Builder(this, player).build()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onDestroy() {
+        com.ludens.pulse.ui.Spectrum.release()
         mediaSession?.run {
             player.release()
             release()

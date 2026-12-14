@@ -117,6 +117,10 @@ fun PlayerOverlay(
                     )
 
                     Spacer(Modifier.height(10.dp))
+                    if (player.isPlaying) {
+                        SpectrumBars(palette, Modifier.padding(top = 6.dp))
+                    }
+
                     Slider(
                         value = player.progress,
                         onValueChange = { player.seekTo(it) },
