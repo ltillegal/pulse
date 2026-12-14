@@ -53,7 +53,8 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
                     artworkUri = folderArt(row.path) ?: artworkUri(row.albumId),
                     folder = File(row.path).parent ?: "",
                     genre = row.genre,
-                    year = row.year
+                    year = row.year,
+                    format = File(row.path).extension.lowercase()
                 )
             }
 
@@ -291,6 +292,7 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
                 folder = File(audioPath).parent ?: "",
                 genre = row.genre,
                 year = row.year,
+                format = "cue",
                 startMs = start,
                 endMs = end,
                 trackNumber = numbers.getOrElse(index) { index + 1 },

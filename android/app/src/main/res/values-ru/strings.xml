@@ -65,4 +65,5 @@
     <string name="recently_played">Недавно игравшие</string>
     <string name="most_played">Часто игравшие</string>
     <string name="long_tracks">Длинные треки</string>
+    <string name="all_songs">Все треки</string>
 </resources>

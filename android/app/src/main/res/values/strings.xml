@@ -65,4 +65,5 @@
     <string name="recently_played">Recently played</string>
     <string name="most_played">Most played</string>
     <string name="long_tracks">Long tracks</string>
+    <string name="all_songs">All songs</string>
 </resources>

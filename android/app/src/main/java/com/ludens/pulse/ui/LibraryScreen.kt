@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,34 +26,41 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -71,6 +79,8 @@ import com.ludens.pulse.ui.theme.Palette
 import com.ludens.pulse.ui.theme.palette
 import kotlinx.coroutines.launch
 
+private const val ROUTE_HOME = "home"
+
 @Composable
 fun LibraryScreen(player: PlaybackViewModel) {
     val context = LocalContext.current
@@ -81,16 +91,12 @@ fun LibraryScreen(player: PlaybackViewModel) {
     val playlists by app.database.dao().playlists().collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
 
+    var route by rememberSaveable { mutableStateOf(ROUTE_HOME) }
     var query by rememberSaveable { mutableStateOf("") }
-    var categoryName by rememberSaveable { mutableStateOf(LibraryCategory.SONGS.name) }
     var sortName by rememberSaveable { mutableStateOf(TrackSort.TITLE.name) }
     var ascending by rememberSaveable { mutableStateOf(true) }
     var addTarget by remember { mutableStateOf<TrackEntity?>(null) }
     var scanning by remember { mutableStateOf(false) }
-    var sortMenuOpen by remember { mutableStateOf(false) }
-
-    val category = LibraryCategory.valueOf(categoryName)
-    val sort = TrackSort.valueOf(sortName)
 
     fun hasPermission(): Boolean {
         val permission = if (Build.VERSION.SDK_INT >= 33) {
@@ -116,12 +122,8 @@ fun LibraryScreen(player: PlaybackViewModel) {
         }
     }
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) scan() else Toast.makeText(
-            context, context.getString(R.string.permission_needed), Toast.LENGTH_LONG
-        ).show()
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) scan() else Toast.makeText(context, context.getString(R.string.permission_needed), Toast.LENGTH_LONG).show()
     }
 
     fun requestScan() {
@@ -137,110 +139,35 @@ fun LibraryScreen(player: PlaybackViewModel) {
         if (tracks.isEmpty() && hasPermission()) scan()
     }
 
-    val filtered = remember(tracks, query) {
-        val needle = query.trim().lowercase()
-        if (needle.isEmpty()) tracks else tracks.filter {
-            it.title.lowercase().contains(needle) ||
-                it.artist.lowercase().contains(needle) ||
-                it.album.lowercase().contains(needle)
+    when {
+        route == ROUTE_HOME -> LibraryHome(
+            tracks = tracks,
+            scanning = scanning,
+            palette = palette,
+            onScan = { requestScan() },
+            onOpenCategory = { route = "cat:${it.name}" },
+            onOpenSmart = { route = "smart:${it.name}" }
+        )
+        route.startsWith("smart:") -> {
+            val kind = SmartKind.valueOf(route.removePrefix("smart:"))
+            SmartListContent(kind, tracks, player, palette, onBack = { route = ROUTE_HOME })
         }
-    }
-    val ordered = remember(filtered, sortName, ascending) { filtered.sortedBy(sort, ascending) }
-
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                singleLine = true,
-                placeholder = { Text(stringResource(R.string.search)) },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = palette.accent,
-                    unfocusedBorderColor = palette.panelLine,
-                    focusedTextColor = palette.text,
-                    unfocusedTextColor = palette.text,
-                    cursorColor = palette.accent
-                ),
-                modifier = Modifier.weight(1f)
+        else -> {
+            val category = LibraryCategory.valueOf(route.removePrefix("cat:"))
+            CategoryContent(
+                category = category,
+                tracks = tracks,
+                palette = palette,
+                query = query,
+                onQueryChange = { query = it },
+                sortName = sortName,
+                onSortChange = { sortName = it },
+                ascending = ascending,
+                onToggleDirection = { ascending = !ascending },
+                player = player,
+                onBack = { route = ROUTE_HOME },
+                onLongPress = { addTarget = it }
             )
-            Spacer(Modifier.width(8.dp))
-            if (scanning) {
-                CircularProgressIndicator(color = palette.accent, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
-            } else {
-                IconButton(onClick = { requestScan() }) {
-                    Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.scan_library), tint = palette.accent)
-                }
-            }
-        }
-
-        if (tracks.isNotEmpty()) {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(LibraryCategory.entries, key = { it.name }) { item ->
-                    FilterChip(
-                        selected = category == item,
-                        onClick = { categoryName = item.name },
-                        label = { Text(stringResource(item.labelRes)) },
-                        leadingIcon = { Icon(item.icon, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                    )
-                }
-            }
-
-            if (category == LibraryCategory.SONGS) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box {
-                        IconButton(onClick = { sortMenuOpen = true }) {
-                            Icon(Icons.Filled.Sort, contentDescription = stringResource(R.string.sort_by), tint = palette.textDim)
-                        }
-                        DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
-                            TrackSort.entries.forEach { option ->
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(option.labelRes)) },
-                                    onClick = {
-                                        sortName = option.name
-                                        sortMenuOpen = false
-                                    }
-                                )
-                            }
-                        }
-                    }
-                    IconButton(onClick = { ascending = !ascending }) {
-                        Icon(
-                            if (ascending) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward,
-                            contentDescription = null,
-                            tint = palette.textDim
-                        )
-                    }
-                }
-            }
-        }
-
-        Box(Modifier.weight(1f)) {
-            when {
-                tracks.isEmpty() -> EmptyLibrary { requestScan() }
-                category == LibraryCategory.SONGS -> SongsList(ordered, palette, { index -> player.play(ordered, index) }) { track ->
-                    addTarget = track
-                }
-                category == LibraryCategory.ALBUMS -> AlbumsGrid(ordered) { albumTracks -> player.play(albumTracks, 0) }
-                else -> GroupList(
-                    ordered,
-                    category,
-                    palette,
-                    stringResource(R.string.unknown_artist),
-                    stringResource(R.string.unknown_genre),
-                    stringResource(R.string.unknown_year)
-                ) { groupTracks -> player.play(groupTracks, 0) }
-            }
         }
     }
 
@@ -273,6 +200,276 @@ fun LibraryScreen(player: PlaybackViewModel) {
 }
 
 @Composable
+private fun LibraryHome(
+    tracks: List<TrackEntity>,
+    scanning: Boolean,
+    palette: Palette,
+    onScan: () -> Unit,
+    onOpenCategory: (LibraryCategory) -> Unit,
+    onOpenSmart: (SmartKind) -> Unit
+) {
+    val unknownArtist = stringResource(R.string.unknown_artist)
+    val unknownGenre = stringResource(R.string.unknown_genre)
+    val unknownYear = stringResource(R.string.unknown_year)
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                stringResource(R.string.library),
+                style = MaterialTheme.typography.headlineMedium,
+                color = palette.text,
+                modifier = Modifier.weight(1f)
+            )
+            if (scanning) {
+                CircularProgressIndicator(color = palette.accent, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
+            } else {
+                IconButton(onClick = onScan) {
+                    Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.scan_library), tint = palette.accent)
+                }
+            }
+        }
+
+        if (tracks.isEmpty()) {
+            EmptyLibrary(onScan)
+            return@Column
+        }
+
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+            items(LibraryCategory.entries, key = { it.name }) { category ->
+                val count = when (category) {
+                    LibraryCategory.SONGS -> tracks.size
+                    LibraryCategory.ALBUMS -> tracks.map { it.album.ifBlank { unknownAlbum() } }.distinct().size
+                    LibraryCategory.ARTISTS -> tracks.map { it.artist.ifBlank { unknownArtist } }.distinct().size
+                    LibraryCategory.FOLDERS -> tracks.map { it.folder }.distinct().size
+                    LibraryCategory.GENRES -> tracks.map { it.genre.ifBlank { unknownGenre } }.distinct().size
+                    LibraryCategory.YEARS -> tracks.map { if (it.year > 0) it.year.toString() else unknownYear }.distinct().size
+                }
+                LibraryRow(category.icon, stringResource(category.labelRes), count, palette) {
+                    onOpenCategory(category)
+                }
+            }
+
+            items(SmartKind.entries, key = { it.name }) { kind ->
+                LibraryRow(kind.icon, stringResource(kind.labelRes), smartTracks(kind, tracks).size, palette) {
+                    onOpenSmart(kind)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun unknownAlbum(): String = stringResource(R.string.unknown_album)
+
+
+@Composable
+private fun LibraryRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    count: Int?,
+    palette: Palette,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier.size(44.dp).background(palette.accent.copy(alpha = 0.15f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = palette.accent, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Text(title, color = palette.text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        if (count != null) {
+            Text("$count", color = palette.textDim, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+@Composable
+private fun CategoryContent(
+    category: LibraryCategory,
+    tracks: List<TrackEntity>,
+    palette: Palette,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    sortName: String,
+    onSortChange: (String) -> Unit,
+    ascending: Boolean,
+    onToggleDirection: () -> Unit,
+    player: PlaybackViewModel,
+    onBack: () -> Unit,
+    onLongPress: (TrackEntity) -> Unit
+) {
+    val sort = TrackSort.valueOf(sortName)
+    var sortMenuOpen by remember { mutableStateOf(false) }
+    val unknownArtist = stringResource(R.string.unknown_artist)
+    val unknownGenre = stringResource(R.string.unknown_genre)
+    val unknownYear = stringResource(R.string.unknown_year)
+
+    val filtered = remember(tracks, query) {
+        val needle = query.trim().lowercase()
+        if (needle.isEmpty()) tracks else tracks.filter {
+            it.title.lowercase().contains(needle) ||
+                it.artist.lowercase().contains(needle) ||
+                it.album.lowercase().contains(needle)
+        }
+    }
+    val ordered = remember(filtered, sortName, ascending) { filtered.sortedBy(sort, ascending) }
+
+    Column(Modifier.fillMaxSize()) {
+        HeaderRow(icon = category.icon, title = stringResource(category.labelRes), count = ordered.size,
+            palette = palette, onBack = onBack)
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = { player.play(ordered.shuffled(), 0) }) {
+                Icon(Icons.Filled.Shuffle, contentDescription = null, tint = palette.accent)
+            }
+            IconButton(onClick = { player.play(ordered, 0) }) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.play_all), tint = palette.accent)
+            }
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                singleLine = true,
+                placeholder = { Text(stringResource(R.string.search)) },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = palette.accent,
+                    unfocusedBorderColor = palette.panelLine,
+                    focusedTextColor = palette.text,
+                    unfocusedTextColor = palette.text,
+                    cursorColor = palette.accent
+                ),
+                modifier = Modifier.weight(1f)
+            )
+            if (category == LibraryCategory.SONGS) {
+                Box {
+                    IconButton(onClick = { sortMenuOpen = true }) {
+                        Icon(Icons.Filled.Sort, contentDescription = stringResource(R.string.sort_by), tint = palette.textDim)
+                    }
+                    DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
+                        TrackSort.entries.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(stringResource(option.labelRes)) },
+                                onClick = { onSortChange(option.name); sortMenuOpen = false }
+                            )
+                        }
+                    }
+                }
+                IconButton(onClick = onToggleDirection) {
+                    Icon(
+                        if (ascending) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward,
+                        contentDescription = null,
+                        tint = palette.textDim
+                    )
+                }
+            }
+        }
+
+        Box(Modifier.weight(1f)) {
+            when (category) {
+                LibraryCategory.SONGS -> SongsList(ordered, palette, { index -> player.play(ordered, index) }, onLongPress)
+                LibraryCategory.ALBUMS -> AlbumsGrid(ordered) { albumTracks -> player.play(albumTracks, 0) }
+                else -> GroupList(ordered, category, palette, unknownArtist, unknownGenre, unknownYear) { group ->
+                    player.play(group, 0)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeaderRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    count: Int,
+    palette: Palette,
+    onBack: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(color = palette.panel, shape = androidx.compose.foundation.shape.RoundedCornerShape(50)) {
+            Row(
+                modifier = Modifier.clickable(onClick = onBack).padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = palette.text, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.library), color = palette.text, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Box(
+            modifier = Modifier.size(40.dp).background(palette.accent.copy(alpha = 0.15f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = palette.accent, modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(title, color = palette.text, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+        Text("$count", color = palette.textDim, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+private fun SmartListContent(
+    kind: SmartKind,
+    allTracks: List<TrackEntity>,
+    player: PlaybackViewModel,
+    palette: Palette,
+    onBack: () -> Unit
+) {
+    val tracks = remember(kind, allTracks) { smartTracks(kind, allTracks) }
+
+    Column(Modifier.fillMaxSize()) {
+        HeaderRow(icon = kind.icon, title = stringResource(kind.labelRes), count = tracks.size, palette = palette, onBack = onBack)
+
+        if (tracks.isEmpty()) {
+            Text(stringResource(R.string.empty_playlist), color = palette.textDim, modifier = Modifier.padding(16.dp))
+        } else {
+            LazyColumn(Modifier.fillMaxSize()) {
+                itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { player.play(tracks, index) }
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Artwork(uri = track.artworkUri, size = 44.dp, corner = 6.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(track.title, color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(trackMeta(track), color = palette.textDim, maxLines = 1,
+                                style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun trackMeta(track: TrackEntity): String {
+    val format = track.format
+    return if (format.isBlank()) formatDuration(track.durationMs)
+    else "${formatDuration(track.durationMs)} | $format"
+}
+
+@Composable
 private fun AddToPlaylistDialog(
     playlists: List<PlaylistEntity>,
     onDismiss: () -> Unit,
@@ -290,10 +487,7 @@ private fun AddToPlaylistDialog(
                     playlists.forEach { playlist ->
                         Text(
                             playlist.name,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onPick(playlist) }
-                                .padding(vertical = 10.dp)
+                            modifier = Modifier.fillMaxWidth().clickable { onPick(playlist) }.padding(vertical = 10.dp)
                         )
                     }
                 }
@@ -336,27 +530,64 @@ private fun SongsList(
     onPlay: (Int) -> Unit,
     onLongPress: (TrackEntity) -> Unit
 ) {
-    LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
-        itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .combinedClickable(onClick = { onPlay(index) }, onLongClick = { onLongPress(track) })
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Artwork(uri = track.artworkUri, size = 44.dp, corner = 6.dp)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(track.title, color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodyMedium)
-                    val subtitle = if (track.isCueTrack) "CUE · ${track.subtitle}" else track.subtitle
-                    if (subtitle.isNotBlank()) {
-                        Text(subtitle, color = palette.textDim, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
+    val listState = rememberLazyListState()
+    val indexByLetter = remember(tracks) {
+        val map = mutableMapOf<Char, Int>()
+        tracks.forEachIndexed { index, track ->
+            val first = track.title.firstOrNull()?.uppercaseChar() ?: '#'
+            val key = when {
+                first in 'A'..'Z' -> first
+                first in 'А'..'Я' -> first
+                else -> '#'
+            }
+            map.putIfAbsent(key, index)
+        }
+        map
+    }
+    val letters = remember(indexByLetter) {
+        indexByLetter.keys.sortedWith(compareBy({ it != '#' }, { it }))
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 16.dp, end = 22.dp)) {
+            itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .combinedClickable(onClick = { onPlay(index) }, onLongClick = { onLongPress(track) })
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Artwork(uri = track.artworkUri, size = 48.dp, corner = 6.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(track.title, color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodyMedium)
+                        Text(trackMeta(track), color = palette.textDim, maxLines = 1,
+                            style = MaterialTheme.typography.labelSmall)
                     }
                 }
-                Text(formatDuration(track.durationMs), color = palette.textDim, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+
+        Column(
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 2.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            letters.forEach { letter ->
+                Text(
+                    letter.toString(),
+                    color = palette.textDim,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier
+                        .clickable {
+                            indexByLetter[letter]?.let { target ->
+                                kotlinx.coroutines.MainScope().launch { listState.scrollToItem(target) }
+                            }
+                        }
+                        .padding(vertical = 1.dp, horizontal = 2.dp)
+                )
             }
         }
     }

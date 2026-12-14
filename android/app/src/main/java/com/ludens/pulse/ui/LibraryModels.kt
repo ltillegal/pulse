@@ -10,6 +10,10 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Album
 import com.ludens.pulse.R
 import com.ludens.pulse.data.TrackEntity
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Whatshot
+import androidx.compose.material.icons.filled.Timer
 
 enum class LibraryCategory(val labelRes: Int, val icon: ImageVector) {
     SONGS(R.string.songs, Icons.Filled.LibraryMusic),
@@ -60,4 +64,19 @@ fun List<TrackEntity>.groupedBy(category: LibraryCategory, unknownArtist: String
 fun folderName(path: String): String {
     if (path.isBlank()) return "/"
     return path.trimEnd('/').substringAfterLast('/')
+}
+
+
+enum class SmartKind(val labelRes: Int, val icon: ImageVector) {
+    RECENT_ADDED(R.string.recently_added, Icons.Filled.Schedule),
+    RECENT_PLAYED(R.string.recently_played, Icons.Filled.History),
+    MOST_PLAYED(R.string.most_played, Icons.Filled.Whatshot),
+    LONG_TRACKS(R.string.long_tracks, Icons.Filled.Timer)
+}
+
+fun smartTracks(kind: SmartKind, all: List<TrackEntity>): List<TrackEntity> = when (kind) {
+    SmartKind.RECENT_ADDED -> all.sortedByDescending { it.addedAt }.take(200)
+    SmartKind.RECENT_PLAYED -> all.filter { it.playCount > 0 }.sortedByDescending { it.lastPlayedAt }.take(200)
+    SmartKind.MOST_PLAYED -> all.filter { it.playCount > 0 }.sortedByDescending { it.playCount }.take(200)
+    SmartKind.LONG_TRACKS -> all.filter { it.durationMs >= 15 * 60 * 1000 }.sortedByDescending { it.durationMs }
 }
