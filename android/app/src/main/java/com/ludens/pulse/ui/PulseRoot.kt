@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,23 +64,33 @@ fun PulseRoot() {
                             )
                         }
                         NavigationBar(containerColor = palette.panel) {
+                            val itemColors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = palette.accent,
+                                selectedTextColor = palette.accent,
+                                indicatorColor = palette.panelLine,
+                                unselectedIconColor = palette.textDim,
+                                unselectedTextColor = palette.textDim
+                            )
                             NavigationBarItem(
                                 selected = tab == 0,
                                 onClick = { tab = 0 },
                                 icon = { Icon(Icons.Filled.LibraryMusic, contentDescription = null) },
-                                label = { Text(stringResource(R.string.library)) }
+                                label = { Text(stringResource(R.string.library)) },
+                                colors = itemColors
                             )
                             NavigationBarItem(
                                 selected = tab == 1,
                                 onClick = { tab = 1 },
                                 icon = { Icon(Icons.Filled.PlaylistPlay, contentDescription = null) },
-                                label = { Text(stringResource(R.string.playlists)) }
+                                label = { Text(stringResource(R.string.playlists)) },
+                                colors = itemColors
                             )
                             NavigationBarItem(
                                 selected = tab == 2,
                                 onClick = { tab = 2 },
                                 icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                                label = { Text(stringResource(R.string.settings)) }
+                                label = { Text(stringResource(R.string.settings)) },
+                                colors = itemColors
                             )
                         }
                     }

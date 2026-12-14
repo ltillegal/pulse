@@ -56,6 +56,10 @@ cd android && ./gradlew assembleDebug     # app/build/outputs/apk/debug/app-debu
 
 Android is a secondary target: iOS gets new features first.
 
+| Library | Player | Themes |
+|---|---|---|
+| ![Android library](Screenshots/android-library.jpg) | ![Android player](Screenshots/android-player.jpg) | ![Android themes](Screenshots/android-themes.jpg) |
+
 ## Notes
 
 - Audio files live in the app's Documents/Tracks folder — they survive rebuilds, but deleting

@@ -184,7 +184,7 @@ private fun PlaylistDetail(playlist: PlaylistEntity, player: PlaybackViewModel, 
                                 Text(track.subtitle, color = palette.textDim, maxLines = 1, style = MaterialTheme.typography.labelSmall)
                             }
                         }
-                        IconButton(onClick = {
+                        androidx.compose.material3.TextButton(onClick = {
                             scope.launch {
                                 app.database.dao().removeFromPlaylist(playlist.id, track.id)
                             }

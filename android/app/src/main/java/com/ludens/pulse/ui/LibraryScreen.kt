@@ -32,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -111,6 +112,13 @@ fun LibraryScreen(player: PlaybackViewModel) {
                 onValueChange = { query = it },
                 singleLine = true,
                 placeholder = { Text(stringResource(R.string.search)) },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = palette.accent,
+                    unfocusedBorderColor = palette.panelLine,
+                    focusedTextColor = palette.text,
+                    unfocusedTextColor = palette.text,
+                    cursorColor = palette.accent
+                ),
                 modifier = Modifier.weight(1f)
             )
             Spacer(Modifier.width(8.dp))
@@ -160,7 +168,7 @@ fun LibraryScreen(player: PlaybackViewModel) {
             },
             onCreate = {
                 scope.launch {
-                    val name = "Playlist ${playlists.size + 1}"
+                    val name = context.getString(R.string.playlist_default_name, playlists.size + 1)
                     val id = app.database.dao().insertPlaylist(PlaylistEntity(name = name))
                     app.database.dao().addToPlaylist(
                         PlaylistTrackEntity(playlistId = id, trackId = target.id, position = 0)

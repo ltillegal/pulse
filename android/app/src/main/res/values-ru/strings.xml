@@ -32,4 +32,5 @@
     <string name="version">Версия</string>
     <string name="imported">Импортировано треков: %1$d</string>
     <string name="nothing_imported">Ничего не импортировано</string>
+    <string name="playlist_default_name">Плейлист %1$d</string>
 </resources>
