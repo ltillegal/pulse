@@ -159,9 +159,9 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
                 rows += AudioRow(
                     uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id).toString(),
                     path = path,
-                    title = cursor.getString(titleIndex) ?: File(path).name,
-                    artist = cursor.getString(artistIndex) ?: "",
-                    album = cursor.getString(albumIndex) ?: "",
+                    title = CyrillicText.repair(cursor.getString(titleIndex) ?: File(path).name),
+                    artist = CyrillicText.repair(cursor.getString(artistIndex) ?: ""),
+                    album = CyrillicText.repair(cursor.getString(albumIndex) ?: ""),
                     albumId = cursor.getLong(albumIdIndex),
                     durationMs = cursor.getLong(durationIndex),
                     genre = if (genreIndex >= 0) cursor.getString(genreIndex) ?: "" else "",
@@ -219,7 +219,7 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
     private data class ParsedCue(val audioPath: String, val tracks: List<TrackEntity>)
 
     private fun parseCue(cue: File, byPath: Map<String, AudioRow>, byFileName: Map<String, List<AudioRow>>): ParsedCue? {
-        val text = runCatching { cue.readText() }.getOrNull() ?: return null
+        val text = runCatching { CyrillicText.decodeFile(cue.readBytes()) }.getOrNull() ?: return null
 
         var albumTitle = ""
         var albumArtist = ""

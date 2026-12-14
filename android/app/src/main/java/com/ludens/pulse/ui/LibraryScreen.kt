@@ -537,7 +537,8 @@ private fun SongsList(
             val first = track.title.firstOrNull()?.uppercaseChar() ?: '#'
             val key = when {
                 first in 'A'..'Z' -> first
-                first in 'А'..'Я' -> first
+                first in 'А'..'Я' || first == 'Ё' -> first
+                first == 'І' || first == 'Ї' || first == 'Є' || first == 'Ґ' -> first
                 else -> '#'
             }
             map.putIfAbsent(key, index)
