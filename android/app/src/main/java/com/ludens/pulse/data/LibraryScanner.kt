@@ -26,14 +26,15 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
     )
 
     suspend fun scan(): Int = withContext(Dispatchers.IO) {
-        val audio = queryAudioSafe()
+        val encoding = TagEncoding.fromId(AppSettings(context).tagEncoding)
+        val audio = queryAudioSafe(encoding)
         val byPath = audio.associateBy { it.path }
         val byFileName = audio.groupBy { File(it.path).name }
         val usedPaths = mutableSetOf<String>()
         val tracks = mutableListOf<TrackEntity>()
 
         for (cueFile in findCueFiles()) {
-            val parsed = parseCue(cueFile, byPath, byFileName)
+            val parsed = parseCue(cueFile, byPath, byFileName, encoding)
             if (parsed != null) {
                 tracks += parsed.tracks
                 usedPaths += parsed.audioPath
@@ -114,11 +115,11 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
     }
 
     /// Some vendor builds (Huawei EMUI) do not expose `genre`/`year` columns.
-    private fun queryAudioSafe(): List<AudioRow> =
-        runCatching { queryAudio(withExtras = true) }
-            .getOrElse { queryAudio(withExtras = false) }
+    private fun queryAudioSafe(encoding: TagEncoding): List<AudioRow> =
+        runCatching { queryAudio(withExtras = true, encoding) }
+            .getOrElse { queryAudio(withExtras = false, encoding) }
 
-    private fun queryAudio(withExtras: Boolean): List<AudioRow> {
+    private fun queryAudio(withExtras: Boolean, encoding: TagEncoding): List<AudioRow> {
         val columns = mutableListOf(
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
@@ -159,9 +160,9 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
                 rows += AudioRow(
                     uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id).toString(),
                     path = path,
-                    title = CyrillicText.repair(cursor.getString(titleIndex) ?: File(path).name),
-                    artist = CyrillicText.repair(cursor.getString(artistIndex) ?: ""),
-                    album = CyrillicText.repair(cursor.getString(albumIndex) ?: ""),
+                    title = CyrillicText.repair(cursor.getString(titleIndex) ?: File(path).name, encoding),
+                    artist = CyrillicText.repair(cursor.getString(artistIndex) ?: "", encoding),
+                    album = CyrillicText.repair(cursor.getString(albumIndex) ?: "", encoding),
                     albumId = cursor.getLong(albumIdIndex),
                     durationMs = cursor.getLong(durationIndex),
                     genre = if (genreIndex >= 0) cursor.getString(genreIndex) ?: "" else "",
@@ -218,8 +219,8 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
 
     private data class ParsedCue(val audioPath: String, val tracks: List<TrackEntity>)
 
-    private fun parseCue(cue: File, byPath: Map<String, AudioRow>, byFileName: Map<String, List<AudioRow>>): ParsedCue? {
-        val text = runCatching { CyrillicText.decodeFile(cue.readBytes()) }.getOrNull() ?: return null
+    private fun parseCue(cue: File, byPath: Map<String, AudioRow>, byFileName: Map<String, List<AudioRow>>, encoding: TagEncoding): ParsedCue? {
+        val text = runCatching { CyrillicText.decodeFile(cue.readBytes(), encoding) }.getOrNull() ?: return null
 
         var albumTitle = ""
         var albumArtist = ""

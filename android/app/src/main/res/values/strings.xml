@@ -66,4 +66,11 @@
     <string name="most_played">Most played</string>
     <string name="long_tracks">Long tracks</string>
     <string name="all_songs">All songs</string>
+    <string name="tag_encoding">Tag encoding</string>
+    <string name="encoding_auto">Auto</string>
+    <string name="encoding_utf8">UTF-8</string>
+    <string name="encoding_cp1251">Windows-1251</string>
+    <string name="encoding_koi8r">KOI8-R</string>
+    <string name="encoding_hint">Applied when the library is scanned again.</string>
+    <string name="reindexing">Rescanning library…</string>
 </resources>

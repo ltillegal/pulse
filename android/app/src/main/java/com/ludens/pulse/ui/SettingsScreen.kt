@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Button
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,9 +39,14 @@ import android.widget.Toast
 import com.ludens.pulse.PulseApplication
 import com.ludens.pulse.R
 import com.ludens.pulse.data.AppTheme
+import com.ludens.pulse.data.TagEncoding
 import com.ludens.pulse.data.UpdateCenter
+import androidx.compose.material3.CircularProgressIndicator
 import com.ludens.pulse.ui.theme.palette
 import java.util.Locale
+
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 
 private val languageOptions = listOf("system", "en", "ru", "fa")
 
@@ -55,6 +61,25 @@ fun SettingsScreen() {
     val playlists by app.database.dao().playlists().collectAsStateWithLifecycle(initialValue = emptyList())
     val updateState by UpdateCenter.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    var reindexing by remember { mutableStateOf(false) }
+    var reindexError by remember { mutableStateOf(false) }
+
+    fun rescanForEncoding(option: TagEncoding) {
+        if (settings.tagEncoding == option.id || reindexing) return
+        settings.selectTagEncoding(option)
+        scope.launch {
+            reindexing = true
+            reindexError = false
+            val count = runCatching { app.scanner.scan() }.getOrNull()
+            if (count == null) {
+                reindexError = true
+            } else {
+                runCatching { app.scanner.extractMissingArtwork() }
+            }
+            reindexing = false
+        }
+    }
+
 
     LazyColumn(Modifier.fillMaxSize().padding(16.dp)) {
         item {
@@ -102,6 +127,42 @@ fun SettingsScreen() {
                 Spacer(Modifier.width(8.dp))
                 Text(label, color = palette.text)
             }
+        }
+
+        item {
+            SectionTitle(stringResource(R.string.tag_encoding), palette.textDim)
+        }
+        items(TagEncoding.entries.size) { index ->
+            val option = TagEncoding.entries[index]
+            val selected = settings.tagEncoding == option.id
+            val label = when (option) {
+                TagEncoding.AUTO -> stringResource(R.string.encoding_auto)
+                TagEncoding.UTF8 -> stringResource(R.string.encoding_utf8)
+                TagEncoding.CP1251 -> stringResource(R.string.encoding_cp1251)
+                TagEncoding.KOI8R -> stringResource(R.string.encoding_koi8r)
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { rescanForEncoding(option) }
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(selected = selected, onClick = { rescanForEncoding(option) })
+                Spacer(Modifier.width(8.dp))
+                Text(label, color = palette.text, modifier = Modifier.weight(1f))
+                if (reindexing && selected) {
+                    CircularProgressIndicator(color = palette.accent, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+        item {
+            val hint = when {
+                reindexing -> stringResource(R.string.reindexing)
+                reindexError -> stringResource(R.string.update_failed)
+                else -> stringResource(R.string.encoding_hint)
+            }
+            Text(hint, color = palette.textDim, style = MaterialTheme.typography.labelSmall)
         }
 
         item {

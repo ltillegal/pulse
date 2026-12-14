@@ -66,4 +66,11 @@
     <string name="most_played">Часто игравшие</string>
     <string name="long_tracks">Длинные треки</string>
     <string name="all_songs">Все треки</string>
+    <string name="tag_encoding">Кодировка тегов</string>
+    <string name="encoding_auto">Авто</string>
+    <string name="encoding_utf8">UTF-8</string>
+    <string name="encoding_cp1251">Windows-1251</string>
+    <string name="encoding_koi8r">KOI8-R</string>
+    <string name="encoding_hint">Применяется при повторном сканировании библиотеки.</string>
+    <string name="reindexing">Пересканирование…</string>
 </resources>

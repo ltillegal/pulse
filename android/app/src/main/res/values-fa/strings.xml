@@ -66,4 +66,11 @@
     <string name="update_failed">بررسی به‌روزرسانی ناموفق بود</string>
     <string name="install_permission">به OverSound اجازهٔ نصب به‌روزرسانی بدهید</string>
     <string name="download_failed">دانلود ناموفق بود</string>
+    <string name="tag_encoding">کدگذاری برچسب‌ها</string>
+    <string name="encoding_auto">خودکار</string>
+    <string name="encoding_utf8">UTF-8</string>
+    <string name="encoding_cp1251">Windows-1251</string>
+    <string name="encoding_koi8r">KOI8-R</string>
+    <string name="encoding_hint">در اسکن بعدی کتابخانه اعمال می‌شود.</string>
+    <string name="reindexing">در حال اسکن مجدد…</string>
 </resources>

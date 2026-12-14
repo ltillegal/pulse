@@ -30,9 +30,17 @@ class AppSettings(context: Context) {
     var language by mutableStateOf(prefs.getString("language", null) ?: "system")
         private set
 
+    var tagEncoding by mutableStateOf(prefs.getString("tagEncoding", null) ?: TagEncoding.AUTO.id)
+        private set
+
     fun selectTheme(value: AppTheme) {
         theme = value
         prefs.edit().putString("theme", value.id).apply()
+    }
+
+    fun selectTagEncoding(value: TagEncoding) {
+        tagEncoding = value.id
+        prefs.edit().putString("tagEncoding", value.id).apply()
     }
 
     fun selectLanguage(tag: String) {
