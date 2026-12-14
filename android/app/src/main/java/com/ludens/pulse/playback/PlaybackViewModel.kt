@@ -62,6 +62,13 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                         durationMs = mediaController.duration.takeIf { it > 0 }
                             ?: current?.durationMs ?: 0L
                         positionMs = 0
+                        current?.let { track ->
+                            viewModelScope.launch {
+                                runCatching {
+                                    app.database.dao().markPlayed(track.id, System.currentTimeMillis())
+                                }
+                            }
+                        }
                     }
                 })
             }

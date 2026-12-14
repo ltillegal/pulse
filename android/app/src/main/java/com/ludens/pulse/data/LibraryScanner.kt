@@ -2,6 +2,7 @@ package com.ludens.pulse.data
 
 import android.content.ContentUris
 import android.content.Context
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.MediaStore
 import kotlinx.coroutines.Dispatchers
@@ -19,11 +20,13 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
         val artist: String,
         val album: String,
         val albumId: Long,
-        val durationMs: Long
+        val durationMs: Long,
+        val genre: String,
+        val year: Int
     )
 
     suspend fun scan(): Int = withContext(Dispatchers.IO) {
-        val audio = queryAudio()
+        val audio = queryAudioSafe()
         val byPath = audio.associateBy { it.path }
         val byFileName = audio.groupBy { File(it.path).name }
         val usedPaths = mutableSetOf<String>()
@@ -47,13 +50,30 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
                     artist = row.artist,
                     album = row.album,
                     durationMs = row.durationMs,
-                    artworkUri = artworkUri(row.albumId)
+                    artworkUri = folderArt(row.path) ?: artworkUri(row.albumId),
+                    folder = File(row.path).parent ?: "",
+                    genre = row.genre,
+                    year = row.year
                 )
             }
 
         dao.clearTracks()
         dao.insertAll(tracks)
         tracks.size
+    }
+
+    /// In-folder artwork: cover/folder/albumart/front in common image formats.
+    private fun folderArt(filePath: String): String? {
+        val directory = File(filePath).parentFile ?: return null
+        val names = listOf("cover", "folder", "albumart", "front", "Folder", "Cover")
+        val extensions = listOf("jpg", "jpeg", "png", "webp")
+        for (name in names) {
+            for (extension in extensions) {
+                val candidate = File(directory, "$name.$extension")
+                if (candidate.exists()) return candidate.toURI().toString()
+            }
+        }
+        return null
     }
 
     private fun artworkUri(albumId: Long): String? =
@@ -63,8 +83,42 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
             null
         }
 
-    private fun queryAudio(): List<AudioRow> {
-        val projection = arrayOf(
+    /// Extracts embedded artwork into cache files for tracks without in-folder covers.
+    /// Runs in the background after a scan and resumes where it stopped.
+    suspend fun extractMissingArtwork(limit: Int = 600) = withContext(Dispatchers.IO) {
+        val covers = File(context.filesDir, "covers").apply { mkdirs() }
+        val pending = dao.tracksOnce().filter { track ->
+            track.artworkUri?.startsWith("file://") != true
+        }
+        for (track in pending.take(limit)) {
+            val cover = File(covers, "${track.id.hashCode()}.jpg")
+            if (cover.exists()) {
+                dao.setArtwork(track.id, cover.toURI().toString())
+                continue
+            }
+            val bytes = runCatching {
+                val retriever = MediaMetadataRetriever()
+                try {
+                    retriever.setDataSource(context, Uri.parse(track.uri))
+                    retriever.embeddedPicture
+                } finally {
+                    retriever.release()
+                }
+            }.getOrNull()
+            if (bytes != null) {
+                cover.writeBytes(bytes)
+                dao.setArtwork(track.id, cover.toURI().toString())
+            }
+        }
+    }
+
+    /// Some vendor builds (Huawei EMUI) do not expose `genre`/`year` columns.
+    private fun queryAudioSafe(): List<AudioRow> =
+        runCatching { queryAudio(withExtras = true) }
+            .getOrElse { queryAudio(withExtras = false) }
+
+    private fun queryAudio(withExtras: Boolean): List<AudioRow> {
+        val columns = mutableListOf(
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
             MediaStore.Audio.Media.ARTIST,
@@ -73,6 +127,11 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.DATA
         )
+        if (withExtras) {
+            columns += MediaStore.Audio.Media.GENRE
+            columns += MediaStore.Audio.Media.YEAR
+        }
+        val projection = columns.toTypedArray()
         val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
         val rows = mutableListOf<AudioRow>()
 
@@ -90,6 +149,8 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
             val albumIdIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
             val durationIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
             val dataIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
+            val genreIndex = cursor.getColumnIndex(MediaStore.Audio.Media.GENRE)
+            val yearIndex = cursor.getColumnIndex(MediaStore.Audio.Media.YEAR)
 
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idIndex)
@@ -101,7 +162,9 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
                     artist = cursor.getString(artistIndex) ?: "",
                     album = cursor.getString(albumIndex) ?: "",
                     albumId = cursor.getLong(albumIdIndex),
-                    durationMs = cursor.getLong(durationIndex)
+                    durationMs = cursor.getLong(durationIndex),
+                    genre = if (genreIndex >= 0) cursor.getString(genreIndex) ?: "" else "",
+                    year = if (yearIndex >= 0) cursor.getInt(yearIndex) else 0
                 )
             }
         }
@@ -224,7 +287,10 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
                 artist = performer.ifBlank { artist },
                 album = album,
                 durationMs = (end - start).coerceAtLeast(0),
-                artworkUri = artworkUri(row.albumId),
+                artworkUri = folderArt(audioPath) ?: artworkUri(row.albumId),
+                folder = File(audioPath).parent ?: "",
+                genre = row.genre,
+                year = row.year,
                 startMs = start,
                 endMs = end,
                 trackNumber = numbers.getOrElse(index) { index + 1 },

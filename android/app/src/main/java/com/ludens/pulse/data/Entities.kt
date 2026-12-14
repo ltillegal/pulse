@@ -17,6 +17,11 @@ data class TrackEntity(
     val endMs: Long = 0,
     val trackNumber: Int = 0,
     val cueFile: String? = null,
+    val folder: String = "",
+    val genre: String = "",
+    val year: Int = 0,
+    val playCount: Int = 0,
+    val lastPlayedAt: Long = 0,
     val addedAt: Long = System.currentTimeMillis()
 ) {
     val subtitle: String

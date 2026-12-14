@@ -21,6 +21,12 @@ interface PulseDao {
     @Query("DELETE FROM tracks")
     suspend fun clearTracks()
 
+    @Query("UPDATE tracks SET playCount = playCount + 1, lastPlayedAt = :timestamp WHERE id = :id")
+    suspend fun markPlayed(id: String, timestamp: Long)
+
+    @Query("UPDATE tracks SET artworkUri = :artwork WHERE id = :id")
+    suspend fun setArtwork(id: String, artwork: String)
+
     @Query("SELECT * FROM playlists ORDER BY createdAt")
     fun playlists(): Flow<List<PlaylistEntity>>
 

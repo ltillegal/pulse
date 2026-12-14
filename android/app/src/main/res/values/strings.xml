@@ -46,4 +46,23 @@
     <string name="update_failed">Update check failed</string>
     <string name="install_permission">Allow OverSound to install updates</string>
     <string name="download_failed">Download failed</string>
+    <string name="artists">Artists</string>
+    <string name="folders">Folders</string>
+    <string name="genres">Genres</string>
+    <string name="years">Years</string>
+    <string name="unknown_artist">Unknown artist</string>
+    <string name="unknown_genre">Unknown genre</string>
+    <string name="unknown_year">Unknown year</string>
+    <string name="sort_by">Sort by</string>
+    <string name="sort_title">Title</string>
+    <string name="sort_artist">Artist</string>
+    <string name="sort_album">Album</string>
+    <string name="sort_year">Year</string>
+    <string name="sort_duration">Duration</string>
+    <string name="sort_added">Date added</string>
+    <string name="smart_lists">Smart lists</string>
+    <string name="recently_added">Recently added</string>
+    <string name="recently_played">Recently played</string>
+    <string name="most_played">Most played</string>
+    <string name="long_tracks">Long tracks</string>
 </resources>

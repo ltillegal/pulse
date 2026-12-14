@@ -56,6 +56,17 @@ cd android && ./gradlew assembleDebug     # app/build/outputs/apk/debug/app-debu
 
 Android is a secondary target: iOS gets new features first.
 
+
+### Poweramp-style features
+
+Implemented: library categories (Songs, Albums, Artists, Folders, Genres, Years), six sort fields
+with reverse, smart lists (Recently added / played, Most played, Long tracks), in-folder and
+embedded artwork, MediaStore playback without copying files, CUE sheets, FLAC, in-app updates.
+
+Not implemented (platform or effort limits): native C engine, Bluetooth codec matching, DSD/APE/
+WavPack/Musepack decoders, ReplayGain, crossfade, tag editing, m3u import/export, A-Z fast scroll.
+Some vendor ROMs (Huawei EMUI) expose no genre/year columns, so those categories collapse to one group.
+
 ### Updates
 
 The app checks `https://raw.githubusercontent.com/ltillegal/pulse-builds/main/latest.json`

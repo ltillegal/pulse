@@ -46,4 +46,23 @@
     <string name="update_failed">Не удалось проверить обновления</string>
     <string name="install_permission">Разрешите OverSound устанавливать обновления</string>
     <string name="download_failed">Не удалось скачать обновление</string>
+    <string name="artists">Исполнители</string>
+    <string name="folders">Папки</string>
+    <string name="genres">Жанры</string>
+    <string name="years">Годы</string>
+    <string name="unknown_artist">Неизвестный исполнитель</string>
+    <string name="unknown_genre">Без жанра</string>
+    <string name="unknown_year">Без года</string>
+    <string name="sort_by">Сортировка</string>
+    <string name="sort_title">Название</string>
+    <string name="sort_artist">Исполнитель</string>
+    <string name="sort_album">Альбом</string>
+    <string name="sort_year">Год</string>
+    <string name="sort_duration">Длительность</string>
+    <string name="sort_added">По дате</string>
+    <string name="smart_lists">Умные списки</string>
+    <string name="recently_added">Недавно добавленные</string>
+    <string name="recently_played">Недавно игравшие</string>
+    <string name="most_played">Часто игравшие</string>
+    <string name="long_tracks">Длинные треки</string>
 </resources>
