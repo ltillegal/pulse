@@ -148,3 +148,6 @@ the License, or (at your option) any later version. See the [LICENSE](LICENSE) f
 The Android APK bundles FFmpeg through `org.jellyfin.media3:media3-ffmpeg-decoder` (GPL-3.0);
 its source is available from this repository and from the upstream projects
 (Jellyfin AndroidX Media, FFmpeg, AndroidX Media3).
+
+Planned: replace the GPL FFmpeg decoder with a permissively licensed ALAC decoder
+(for example the BSD-licensed Java Apple Lossless decoder) so the APK no longer carries GPL code.
