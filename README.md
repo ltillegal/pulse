@@ -73,6 +73,10 @@ embedded artwork, MediaStore playback without copying files, CUE sheets, FLAC, i
 Not implemented (platform or effort limits): native C engine, Bluetooth codec matching,
 DSD/WavPack/Musepack decoders, tag editing, m3u export. APE and WMA play through the platform
 MediaPlayer fallback when vendor extractors exist.
+
+ALAC in `.m4a` plays through the bundled `org.jellyfin.media3:media3-ffmpeg-decoder` (needed on
+Android 8/9, which have no platform ALAC decoder). That library is GPL-3.0: the APK includes
+FFmpeg, so redistributing the APK carries GPL obligations (source availability or a written offer).
 Some vendor ROMs (Huawei EMUI) expose no genre/year columns, so those categories collapse to one group.
 
 

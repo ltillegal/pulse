@@ -15,8 +15,8 @@ android {
         applicationId = "com.ludens.pulse"
         minSdk = 26
         targetSdk = 35
-        versionCode = 33
-        versionName = "1.9.22"
+        versionCode = 34
+        versionName = "1.9.23"
         resourceConfigurations += listOf("en", "ru", "fa")
     }
 
@@ -103,6 +103,7 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-session:1.5.1")
     implementation("androidx.media3:media3-common:1.5.1")
+    implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.5.0+1")
     implementation("androidx.media:media:1.7.0")
 
     implementation("io.coil-kt:coil-compose:2.7.0")
