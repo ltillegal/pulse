@@ -303,7 +303,7 @@ object CompatPlayback {
     }
 
     private fun createSession(context: Context): MediaSessionCompat {
-        val created = MediaSessionCompat(context, "OverSoundCompat")
+        val created = MediaSessionCompat(context, "PulseCompat")
         created.setCallback(object : MediaSessionCompat.Callback() {
             override fun onPlay() { if (_state.value.playing.not()) toggle() }
             override fun onPause() { if (_state.value.playing) toggle() }

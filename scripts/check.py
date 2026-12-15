@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static sanity checks for the OverSound project (runs on Linux and macOS)."""
+"""Static sanity checks for the Pulse project (runs on Linux and macOS)."""
 import json
 import pathlib
 import re

@@ -50,7 +50,9 @@ fun List<TrackEntity>.sortedBy(sort: TrackSort, ascending: Boolean): List<TrackE
 }
 
 fun List<TrackEntity>.groupedBy(category: LibraryCategory, unknownArtist: String,
-                                unknownGenre: String, unknownYear: String): List<Pair<String, List<TrackEntity>>> {
+                                unknownGenre: String, unknownYear: String,
+                                sort: TrackSort = TrackSort.TITLE,
+                                ascending: Boolean = true): List<Pair<String, List<TrackEntity>>> {
     val keyed = when (category) {
         LibraryCategory.ARTISTS -> map { (it.artist.ifBlank { unknownArtist }) to it }
         LibraryCategory.FOLDERS -> map { folderName(it.folder) to it }
@@ -59,9 +61,14 @@ fun List<TrackEntity>.groupedBy(category: LibraryCategory, unknownArtist: String
         LibraryCategory.YEARS -> map { (if (it.year > 0) it.year.toString() else unknownYear) to it }
         else -> emptyList()
     }
-    return keyed.groupBy({ it.first }, { it.second })
+    val grouped = keyed.groupBy({ it.first }, { it.second })
         .map { (name, list) -> name to list }
-        .sortedBy { it.first.lowercase() }
+    val sorted = if (category == LibraryCategory.FOLDERS && sort == TrackSort.ADDED) {
+        grouped.sortedBy { (_, list) -> list.maxOfOrNull { it.addedAt } ?: 0L }
+    } else {
+        grouped.sortedBy { it.first.lowercase() }
+    }
+    return if (ascending) sorted else sorted.reversed()
 }
 
 fun folderName(path: String): String {

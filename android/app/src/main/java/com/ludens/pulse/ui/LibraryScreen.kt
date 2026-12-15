@@ -423,15 +423,25 @@ private fun CategoryContent(
                 ),
                 modifier = Modifier.weight(1f)
             )
-            if (category == LibraryCategory.SONGS) {
+            val sortOptions = when (category) {
+                LibraryCategory.SONGS -> TrackSort.entries.toList()
+                LibraryCategory.FOLDERS -> listOf(TrackSort.TITLE, TrackSort.ADDED)
+                else -> emptyList()
+            }
+            if (sortOptions.isNotEmpty()) {
                 Box {
                     IconButton(onClick = { sortMenuOpen = true }) {
                         Icon(Icons.Filled.Sort, contentDescription = stringResource(R.string.sort_by), tint = palette.textDim)
                     }
                     DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
-                        TrackSort.entries.forEach { option ->
+                        sortOptions.forEach { option ->
+                            val label = if (category == LibraryCategory.FOLDERS && option == TrackSort.TITLE) {
+                                R.string.sort_name
+                            } else {
+                                option.labelRes
+                            }
                             DropdownMenuItem(
-                                text = { Text(stringResource(option.labelRes)) },
+                                text = { Text(stringResource(label)) },
                                 onClick = { onSortChange(option.name); sortMenuOpen = false }
                             )
                         }
@@ -463,7 +473,7 @@ private fun CategoryContent(
                     }
                 )
                 LibraryCategory.ALBUMS -> AlbumsGrid(ordered) { albumTracks -> player.play(albumTracks, 0) }
-                else -> GroupList(ordered, category, palette, unknownArtist, unknownGenre, unknownYear) { group ->
+                else -> GroupList(ordered, category, palette, unknownArtist, unknownGenre, unknownYear, sort, ascending) { group ->
                     player.play(group, 0)
                 }
             }
@@ -716,10 +726,12 @@ private fun GroupList(
     unknownArtist: String,
     unknownGenre: String,
     unknownYear: String,
+    sort: TrackSort,
+    ascending: Boolean,
     onPlay: (List<TrackEntity>) -> Unit
 ) {
-    val groups = remember(tracks, category, unknownArtist, unknownGenre, unknownYear) {
-        tracks.groupedBy(category, unknownArtist, unknownGenre, unknownYear)
+    val groups = remember(tracks, category, unknownArtist, unknownGenre, unknownYear, sort, ascending) {
+        tracks.groupedBy(category, unknownArtist, unknownGenre, unknownYear, sort, ascending)
     }
 
     LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {

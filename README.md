@@ -1,4 +1,4 @@
-# OverSound — music player
+# Pulse — music player
 
 A simple Poweramp-style player: import audio files, browse the library, play with a queue,
 control it from the lock screen, collect playlists. Seven colour themes ported from LudensScope.
@@ -141,7 +141,7 @@ xcodebuild test -project Pulse.xcodeproj -scheme Pulse \
 
 ## License
 
-OverSound is free software: you can redistribute it and/or modify it under the terms of the
+Pulse is free software: you can redistribute it and/or modify it under the terms of the
 GNU General Public License as published by the Free Software Foundation, either version 3 of
 the License, or (at your option) any later version. See the [LICENSE](LICENSE) file.
 

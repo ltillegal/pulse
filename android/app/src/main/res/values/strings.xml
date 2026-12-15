@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OverSound</string>
+    <string name="app_name">Pulse</string>
     <string name="library">Library</string>
     <string name="playlists">Playlists</string>
     <string name="settings">Settings</string>
@@ -44,7 +44,7 @@
     <string name="update_button">Update</string>
     <string name="downloading">Downloading update…</string>
     <string name="update_failed">Update check failed</string>
-    <string name="install_permission">Allow OverSound to install updates</string>
+    <string name="install_permission">Allow Pulse to install updates</string>
     <string name="download_failed">Download failed</string>
     <string name="artists">Artists</string>
     <string name="folders">Folders</string>
@@ -107,4 +107,5 @@
     <string name="internal_storage">Internal storage</string>
     <string name="sd_card">SD card</string>
     <string name="scan_failed">Library scan failed</string>
+    <string name="sort_name">Name</string>
 </resources>
