@@ -87,10 +87,15 @@ Some vendor ROMs (Huawei EMUI) expose no genre/year columns, so those categories
 
 ### Release signing
 
-`./gradlew assembleRelease` signs with a release key when `android/keystore.properties`
-(or `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`)
-is present; otherwise it falls back to the debug key. The debug key is what the published APKs
-use today, so keep the same key when you switch or existing installs cannot update in place.
+`./gradlew assembleRelease` signs with the release key from `android/keystore.properties`
+(ignored by git, next to `android/keystore/oversound-release.jks`) or from the
+`RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`
+environment variables. Without a key it falls back to the debug key.
+
+Since 1.9.22 the published APKs are release-signed. Installs made before that use the debug
+key and have to be reinstalled once (same package, different signature); after that in-app
+updates work as before. Keep a backup of the keystore and its passwords: losing them means the
+same one-time reinstall for every user.
 
 ### Versioning
 
