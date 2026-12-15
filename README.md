@@ -138,3 +138,13 @@ language switch. Run locally:
 xcodebuild test -project Pulse.xcodeproj -scheme Pulse \
   -destination 'platform=iOS Simulator,name=iPhone 16'
 ```
+
+## License
+
+OverSound is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of
+the License, or (at your option) any later version. See the [LICENSE](LICENSE) file.
+
+The Android APK bundles FFmpeg through `org.jellyfin.media3:media3-ffmpeg-decoder` (GPL-3.0);
+its source is available from this repository and from the upstream projects
+(Jellyfin AndroidX Media, FFmpeg, AndroidX Media3).
