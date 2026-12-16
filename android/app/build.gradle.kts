@@ -15,8 +15,8 @@ android {
         applicationId = "com.ludens.pulse"
         minSdk = 26
         targetSdk = 35
-        versionCode = 37
-        versionName = "1.9.26"
+        versionCode = 38
+        versionName = "1.9.27"
         resourceConfigurations += listOf("en", "ru", "fa")
     }
 

@@ -1,7 +1,10 @@
 package com.ludens.pulse.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -31,8 +34,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,9 +48,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -189,15 +194,11 @@ fun PlayerOverlay(
                 )
 
                 Spacer(Modifier.height(10.dp))
-                Slider(
-                    value = player.progress,
-                    onValueChange = { player.seekTo(it) },
-                    colors = SliderDefaults.colors(
-                        thumbColor = palette.accent,
-                        activeTrackColor = palette.accent,
-                        inactiveTrackColor = palette.panelLine.copy(alpha = 0.55f)
-                    ),
-                    modifier = Modifier.fillMaxWidth()
+                SeekBar(
+                    progress = player.progress,
+                    palette = palette,
+                    onSeek = { player.seekTo(it) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
                 )
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
                     Text(formatDuration(player.positionMs), color = palette.textDim, style = MaterialTheme.typography.labelSmall)
@@ -352,5 +353,63 @@ private fun PlayerChip(
                 softWrap = false
             )
         }
+    }
+}
+
+/// Thin seek bar: 2dp track with a small 10dp thumb, draggable and tappable.
+@Composable
+private fun SeekBar(
+    progress: Float,
+    palette: Palette,
+    onSeek: (Float) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var drag by remember { mutableStateOf<Float?>(null) }
+    val value = (drag ?: progress).coerceIn(0f, 1f)
+
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(26.dp)
+            .pointerInput(Unit) {
+                detectTapGestures { offset ->
+                    onSeek((offset.x / size.width).coerceIn(0f, 1f))
+                }
+            }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        drag = (offset.x / size.width).coerceIn(0f, 1f)
+                    },
+                    onDragEnd = {
+                        drag?.let(onSeek)
+                        drag = null
+                    },
+                    onDragCancel = { drag = null }
+                ) { change, _ ->
+                    drag = (change.position.x / size.width).coerceIn(0f, 1f)
+                }
+            }
+    ) {
+        val y = size.height / 2f
+        val radius = 4.5.dp.toPx()
+        val trackHeight = 2.dp.toPx()
+        val start = radius
+        val end = size.width - radius
+        val x = start + (end - start) * value
+
+        drawRoundRect(
+            color = palette.panelLine.copy(alpha = 0.55f),
+            topLeft = Offset(start, y - trackHeight / 2),
+            size = Size(end - start, trackHeight),
+            cornerRadius = CornerRadius(trackHeight / 2)
+        )
+        drawRoundRect(
+            color = palette.accent,
+            topLeft = Offset(start, y - trackHeight / 2),
+            size = Size((x - start).coerceAtLeast(0f), trackHeight),
+            cornerRadius = CornerRadius(trackHeight / 2)
+        )
+        drawCircle(color = palette.accent, radius = radius, center = Offset(x, y))
     }
 }
