@@ -45,14 +45,14 @@ When releases change, the fallback URLs in both HTML files should be refreshed
 
 ## Screenshots
 
-The main phone images are Android screenshots of OndaPlayer 1.9.35 (English
-UI), cropped to remove the status bar and the system navigation bar, then
-resized to 720 px wide:
+The main phone images are Android screenshots of OndaPlayer (English UI),
+cropped to remove the status bar and the system navigation bar, then resized
+to 720 px wide:
 
-- `player.jpg` — now playing with album artwork and the FFT visualizer (also used in the OG cards)
-- `library.jpg` — library home
-- `songs.jpg` — songs list with search and A–Z index
-- `equalizer.jpg` — equalizer dialog
+- `player.jpg` — now playing with album artwork and the spectrum wave (1.9.42; also used in the OG cards)
+- `library.jpg` — library home (1.9.35)
+- `songs.jpg` — songs list with search and A–Z index (1.9.35)
+- `equalizer.jpg` — equalizer dialog (1.9.35)
 - `themes/*.jpg` — the player in all seven themes (Blue, Dark, Light, Magenta,
   Green, Red, Orange), used by the interactive theme picker; see below
 
