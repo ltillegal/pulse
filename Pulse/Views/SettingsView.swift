@@ -112,6 +112,9 @@ struct SettingsView: View {
                     Toggle(L10n.t("Curve inside sleeve"), isOn: $audio.curveInsideSleeve)
                         .tint(theme.accent)
                         .accessibilityIdentifier("curveInsideSleeveToggle")
+                    Toggle(L10n.t("Look up genre online"), isOn: $audio.lookupGenreOnline)
+                        .tint(theme.accent)
+                        .accessibilityIdentifier("lookupGenreOnlineToggle")
                 } header: {
                     Text(L10n.t("Visual"))
                 }

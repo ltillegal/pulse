@@ -84,6 +84,7 @@ fun PlayerOverlay(
     var showEqualizer by remember { mutableStateOf(false) }
     val track = player.current
     val app = LocalContext.current.applicationContext as PulseApplication
+    val genre = track?.genre?.takeIf { it.isNotBlank() } ?: player.resolvedGenre.orEmpty()
 
     Box(
         Modifier
@@ -148,7 +149,7 @@ fun PlayerOverlay(
                     }
                     SpectrumWave(
                         palette = palette,
-                        genre = track?.genre.orEmpty(),
+                        genre = genre,
                         curveInsideSleeve = app.settings.curveInsideSleeve,
                         modifier = Modifier.fillMaxSize()
                     )

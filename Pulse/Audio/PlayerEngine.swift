@@ -9,6 +9,8 @@ import Combine
 @MainActor
 final class PlayerEngine: NSObject, ObservableObject {
     @Published private(set) var current: Track?
+    /// Genre resolved from the internet for the current tagless track.
+    @Published private(set) var resolvedGenre: String?
     @Published private(set) var isPlaying = false
     @Published private(set) var queue: [Track] = []
     @Published private(set) var queueIndex = 0
@@ -27,6 +29,7 @@ final class PlayerEngine: NSObject, ObservableObject {
     private var observers: [NSObjectProtocol] = []
     private var cancellables = Set<AnyCancellable>()
     private var artworkCache: (data: Data, image: UIImage)?
+    private var genreLookupTask: Task<Void, Never>?
     private var playbackGeneration = 0
     private var positionBase: Double = 0
     private var playResumedAt: Date?
@@ -178,6 +181,8 @@ final class PlayerEngine: NSObject, ObservableObject {
         queue = []
         queueIndex = 0
         current = nil
+        genreLookupTask?.cancel()
+        resolvedGenre = nil
         elapsed = 0
         positionBase = 0
         playResumedAt = nil
@@ -255,6 +260,7 @@ final class PlayerEngine: NSObject, ObservableObject {
         fileDuration = 0
         isPlaying = false
         current = track
+        requestGenreLookup(for: track)
         elapsed = 0
         positionBase = 0
         playResumedAt = nil
@@ -362,6 +368,29 @@ final class PlayerEngine: NSObject, ObservableObject {
         }
     }
 
+    /// Resolves a missing genre through the internet (iTunes Search API) and caches
+    /// it per track. The embedded genre tag always wins.
+    private func requestGenreLookup(for track: Track) {
+        genreLookupTask?.cancel()
+        resolvedGenre = nil
+        let tag = (track.genre ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard tag.isEmpty, settings.lookupGenreOnline else { return }
+        if let cached = GenreLookup.cached(for: track.id) {
+            resolvedGenre = cached
+            return
+        }
+        genreLookupTask = Task { [weak self] in
+            let found = await GenreLookup.lookup(title: track.title, artist: track.artist, album: track.album)
+            guard let self, !Task.isCancelled else { return }
+            if let found {
+                GenreLookup.remember(found, for: track.id)
+                if self.current?.id == track.id {
+                    self.resolvedGenre = found
+                }
+            }
+        }
+    }
+
     private func observeSettings() {
         settings.$equalizerEnabled
             .sink { [weak self] _ in
@@ -381,6 +410,15 @@ final class PlayerEngine: NSObject, ObservableObject {
         settings.$crossfadeEnabled
             .sink { [weak self] _ in
                 Task { @MainActor in self?.applyVolume() }
+            }
+            .store(in: &cancellables)
+        settings.$lookupGenreOnline
+            .dropFirst()
+            .sink { [weak self] _ in
+                Task { @MainActor in
+                    guard let self, let track = self.current else { return }
+                    self.requestGenreLookup(for: track)
+                }
             }
             .store(in: &cancellables)
     }

@@ -16,6 +16,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
 import com.ludens.pulse.PulseApplication
+import com.ludens.pulse.data.GenreLookup
 import com.ludens.pulse.data.TrackEntity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -36,6 +37,9 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     var index by mutableStateOf(0)
         private set
     var current by mutableStateOf<TrackEntity?>(null)
+        private set
+    /// Genre resolved from the internet for the current tagless track.
+    var resolvedGenre by mutableStateOf<String?>(null)
         private set
     var isPlaying by mutableStateOf(false)
         private set
@@ -107,6 +111,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                         index = mediaController.currentMediaItemIndex
                         current = queue.getOrNull(index)
+                        requestGenreLookup()
                         durationMs = mediaController.duration.takeIf { it > 0 }
                             ?: current?.durationMs ?: 0L
                         positionMs = 0
@@ -183,6 +188,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         queue = tracks
         index = startIndex.coerceIn(0, tracks.lastIndex)
         current = queue.getOrNull(index)
+        requestGenreLookup()
         positionMs = 0
         durationMs = current?.durationMs ?: 0
         fadeInStartedAt = System.currentTimeMillis()
@@ -263,6 +269,29 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
             }
         )
         isPlaying = false
+    }
+
+    private val genreLookups = mutableSetOf<String>()
+
+    /// Resolves a missing genre through the internet (iTunes Search API) and caches
+    /// it per track. The embedded genre tag always wins.
+    private fun requestGenreLookup() {
+        val track = current
+        resolvedGenre = null
+        if (track == null || track.genre.isNotBlank() || !app.settings.lookupGenreOnline) return
+        val key = track.id
+        GenreLookup.cached(app, key)?.let {
+            resolvedGenre = it
+            return
+        }
+        if (!genreLookups.add(key)) return
+        viewModelScope.launch {
+            val genre = runCatching {
+                GenreLookup.resolve(app, key, track.title, track.artist, track.album)
+            }.getOrNull()
+            genreLookups.remove(key)
+            if (genre != null && current?.id == key) resolvedGenre = genre
+        }
     }
 
     override fun onCleared() {

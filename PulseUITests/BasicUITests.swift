@@ -133,9 +133,11 @@ class PulseUITests: XCTestCase {
 
         let sleeve = app.switches["sleeveOnTrackToggle"]
         let curve = app.switches["curveInsideSleeveToggle"]
-        for _ in 0..<8 where !sleeve.exists || !curve.exists { app.swipeUp() }
+        let lookup = app.switches["lookupGenreOnlineToggle"]
+        for _ in 0..<8 where !sleeve.exists || !curve.exists || !lookup.exists { app.swipeUp() }
         XCTAssertTrue(sleeve.exists, "sleeve on track option is missing")
         XCTAssertTrue(curve.exists, "curve inside sleeve option is missing")
+        XCTAssertTrue(lookup.exists, "online genre lookup option is missing")
 
         let link = app.buttons["equalizerLink"]
         for _ in 0..<8 where !link.exists { app.swipeDown() }

@@ -14,7 +14,9 @@ struct PlayerView: View {
     private var theme: Palette { themeStore.theme.palette }
 
     private var genre: String {
-        (player.current?.genre ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let tag = (player.current?.genre ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !tag.isEmpty { return tag }
+        return (player.resolvedGenre ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private var genreLabel: String {

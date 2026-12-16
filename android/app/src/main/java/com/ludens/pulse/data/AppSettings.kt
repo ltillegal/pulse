@@ -48,6 +48,9 @@ class AppSettings(context: Context) {
     var curveInsideSleeve by mutableStateOf(prefs.getBoolean("curveInsideSleeve", true))
         private set
 
+    var lookupGenreOnline by mutableStateOf(prefs.getBoolean("lookupGenreOnline", true))
+        private set
+
     fun selectReplayGain(value: Boolean) {
         replayGain = value
         prefs.edit().putBoolean("replayGain", value).apply()
@@ -71,6 +74,11 @@ class AppSettings(context: Context) {
     fun selectCurveInsideSleeve(value: Boolean) {
         curveInsideSleeve = value
         prefs.edit().putBoolean("curveInsideSleeve", value).apply()
+    }
+
+    fun selectLookupGenreOnline(value: Boolean) {
+        lookupGenreOnline = value
+        prefs.edit().putBoolean("lookupGenreOnline", value).apply()
     }
 
     fun selectTheme(value: AppTheme) {

@@ -320,6 +320,22 @@ fun SettingsScreen() {
             }
         }
         item {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stringResource(R.string.lookup_genre_online),
+                    color = palette.text,
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(
+                    checked = settings.lookupGenreOnline,
+                    onCheckedChange = { settings.selectLookupGenreOnline(it) }
+                )
+            }
+        }
+        item {
             SectionTitle(stringResource(R.string.updates), palette.textDim)
         }
         item {

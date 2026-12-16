@@ -111,6 +111,7 @@
     <string name="scan_failed">库扫描失败</string>
     <string name="sort_name">名称</string>
     <string name="now_playing">正在播放</string>
+    <string name="lookup_genre_online">在线查询流派</string>
     <string name="visual">视觉</string>
     <string name="curve_inside_sleeve">曲线置于封面内</string>
     <string name="visualizer">可视化</string>

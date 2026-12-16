@@ -111,6 +111,7 @@
     <string name="scan_failed">Falha na verificação da biblioteca</string>
     <string name="sort_name">Nome</string>
     <string name="now_playing">Reproduzindo agora</string>
+    <string name="lookup_genre_online">Buscar gênero na internet</string>
     <string name="visual">Visual</string>
     <string name="curve_inside_sleeve">Curva dentro da capa</string>
     <string name="visualizer">Visualização</string>
