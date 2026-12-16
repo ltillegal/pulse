@@ -4,4 +4,4 @@ Allow: /
 # real page; keep crawlers out of it so the Search Console 404 report stays clean.
 Disallow: /cdn-cgi/
 
-Sitemap: https://ondaplayer.equal-canidae-af5.workers.dev/sitemap.xml
+Sitemap: https://ondaplayer.pages.dev/sitemap.xml

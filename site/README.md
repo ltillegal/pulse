@@ -20,13 +20,10 @@ tools/              screenshot / CDP eval helpers (dev only)
 
 ## Canonical URLs
 
-The pages currently point at **https://ondaplayer.equal-canidae-af5.workers.dev/** (and `/ru/`). That is the temporary
-Cloudflare Workers preview deployment; once the temporary account is claimed the
-Worker stays at the same `workers.dev` address, and a custom domain can be
-attached. `ondaplayer.com` is taken by an unrelated streaming site, so it is not
-an option.
+The pages point at **https://ondaplayer.pages.dev/** (and `/ru/`), the planned Cloudflare Pages project
+`ondaplayer`. `ondaplayer.com` is taken by an unrelated streaming site.
 
-If the address changes (custom domain, Pages project), update:
+If the project name or domain changes, update:
 
 - `canonical`, `og:url`, `og:image`, `twitter:image` and the `hreflang` links in
   both `index.html` and `ru/index.html`
@@ -62,9 +59,9 @@ the crop (top 64 px, bottom 100 px) with ImageMagick.
 
 ## Deploy on Cloudflare
 
-The site is a static Cloudflare **Worker with assets** (the same static files also
-work as a Cloudflare Pages project). The current live preview is
-<https://ondaplayer.equal-canidae-af5.workers.dev/>. From this directory:
+The site is deployed as a Cloudflare **Pages** project (`ondaplayer`) connected to
+this repository; the same static files also work as a Worker with assets. From
+this directory:
 
 ```bash
 npx wrangler login
