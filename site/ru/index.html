@@ -3,7 +3,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>OndaPlayer — офлайн-плеер для Android и iOS</title>
-  <meta name="description" content="Быстрый офлайн-плеер: FFT-визуализатор, 5-полосный эквалайзер, ReplayGain, кроссфейд, CUE-альбомы, семь тем и девять языков. Бесплатно, с открытым кодом, без рекламы и телеметрии.">
+  <meta name="description" content="Офлайн-плеер для Android и iOS: FFT-визуализатор, 5-полосный эквалайзер, ReplayGain, кроссфейд, CUE-альбомы, семь тем и девять языков. Бесплатно, с открытым кодом, без рекламы и телеметрии.">
   <meta property="og:title" content="OndaPlayer — твоя музыка. твой звук.">
   <meta property="og:description" content="Офлайн-плеер для Android и iOS. FFT-визуализатор, эквалайзер, ReplayGain, кроссфейд, CUE-альбомы, семь тем, девять языков.">
   <meta property="og:type" content="website">
@@ -65,6 +65,10 @@
 
     <div class="header-actions">
       <div class="lang" role="group" aria-label="Язык"><a href="/">EN</a><a class="active" href="/ru/" aria-current="page">RU</a></div>
+      <a class="btn btn-donate" href="https://www.paypal.com/donate/?business=0eskimo0%40gmail.com&amp;item_name=OndaPlayer&amp;currency_code=EUR&amp;amount=2" target="_blank" rel="noopener" aria-label="Поддержать">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.35-7-9a4 4 0 0 1 7-2.65A4 4 0 0 1 19 11c0 4.65-7 9-7 9Z"></path></svg>
+        <span>Поддержать</span>
+      </a>
       <a class="btn btn-ghost header-cta" href="https://github.com/ltillegal/pulse" target="_blank" rel="noopener">GitHub</a>
       <a class="btn btn-primary header-cta" href="#download">Скачать</a>
       <button class="menu" id="menu-toggle" type="button" aria-label="Меню" aria-expanded="false" aria-controls="nav">
@@ -80,7 +84,7 @@
       <div class="hero-copy">
         <p class="eyebrow reveal visible">Офлайн-плеер · Android и iOS</p>
         <h1 class="reveal visible"><span>Твоя музыка.</span> <span class="accent">Твой звук.</span></h1>
-        <p class="lead reveal visible">Быстрый локальный плеер с полноценным набором аудиофункций: FFT-визуализатор, 5-полосный эквалайзер, ReplayGain и кроссфейд. CUE-альбомы, девять языков, семь тем. Без регистрации, стриминга и телеметрии.</p>
+        <p class="lead reveal visible">Локальный плеер с FFT-визуализатором, 5-полосным эквалайзером, ReplayGain и кроссфейдом. CUE-альбомы, девять языков, семь тем. Без регистрации, стриминга и телеметрии.</p>
         <div class="hero-actions reveal">
           <a class="btn btn-primary" data-download="android" href="https://github.com/ltillegal/pulse-builds/releases/download/v1.9.42/OndaPlayer-1.9.42.apk" target="_blank" rel="noopener">Скачать для Android</a>
           <a class="btn btn-ghost" data-download="ios" href="https://github.com/ltillegal/pulse-builds/releases/download/ios-1.10/OndaPlayer-1.10.ipa" target="_blank" rel="noopener">Скачать для iOS</a>
@@ -94,7 +98,7 @@
           <div class="phone phone-back">
             <div class="phone-screen">
               <div class="phone-status"><span>9:41</span><svg class="battery" viewBox="0 0 26 12" aria-hidden="true"><rect x="0.7" y="0.7" width="20.6" height="10.6" rx="3" fill="none" stroke="currentColor"/><rect x="3" y="3" width="15.2" height="6" rx="1.5" fill="currentColor"/><path d="M23 4v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-              <img src="/assets/library.jpg" width="720" height="1171" alt="Библиотека OndaPlayer: треки, альбомы, исполнители, папки и жанры">
+              <img src="/assets/library.jpg" width="720" height="1171" alt="Библиотека OndaPlayer: жанры, годы и умные списки">
             </div>
           </div>
           <div class="phone phone-front">
@@ -112,7 +116,7 @@
     <div class="wrap">
       <p class="eyebrow reveal">Возможности</p>
       <h2 class="reveal">Воспроизведение, библиотека и звук</h2>
-      <p class="section-lead reveal">Для тех, у кого музыка лежит на диске: быстро, офлайн, приватно.</p>
+      <p class="section-lead reveal">Играет музыку, которая хранится на устройстве.</p>
 
       <div class="cards">
         <article class="card reveal">
@@ -128,7 +132,7 @@
         <article class="card reveal">
           <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10H4Z"></path><path d="M17 9a4 4 0 0 1 0 6"></path></svg></div>
           <h3>ReplayGain</h3>
-          <p>Читает теги FLAC Vorbis и MP3 ID3 и выравнивает громкость тихих и громких треков. Только ослабление, без клиппинга.</p>
+          <p>Читает теги FLAC Vorbis и MP3 ID3 и выравнивает громкость тихих и громких треков. Только ослабление.</p>
         </article>
         <article class="card reveal">
           <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8c5 0 7 8 12 8"></path><path d="M4 16c5 0 7-8 12-8"></path><path d="M16 6l3 2-3 2M16 14l3 2-3 2"></path></svg></div>
@@ -143,12 +147,12 @@
         <article class="card reveal">
           <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 11h12M4 16h8"></path><path d="M18 9v7"></path><circle cx="16.5" cy="16.5" r="1.8"></circle></svg></div>
           <h3>Плейлисты и умные списки</h3>
-          <p>Создавай плейлисты, перетаскивай треки, добавляй из библиотеки. Недавно добавленные, недавно прослушанные, часто воспроизводимые и длинные треки — всегда под рукой.</p>
+          <p>Создавай плейлисты, перетаскивай треки, добавляй из библиотеки. Умные списки: недавно добавленные, недавно прослушанные, часто воспроизводимые и длинные треки.</p>
         </article>
         <article class="card reveal">
           <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="8" rx="2"></rect><rect x="13" y="4" width="8" height="8" rx="2"></rect><rect x="3" y="14" width="8" height="6" rx="2"></rect><rect x="13" y="14" width="8" height="6" rx="2"></rect></svg></div>
           <h3>Семь тем</h3>
-          <p>Blue, Dark, Light, Magenta, Green, Red и Orange — те же палитры, что в LudensScope, переключаются в Настройках.</p>
+          <p>Blue, Dark, Light, Magenta, Green, Red и Orange — переключаются в Настройках.</p>
         </article>
       </div>
       <p class="fine reveal network-note">В сеть приложение обращается только за обновлениями и за онлайн-поиском жанра. Для треков без тега название, исполнитель и альбом отправляются в iTunes Search API Apple; поиск включён по умолчанию и отключается в Настройках → Визуализация → «Искать жанр в сети».</p>
@@ -160,7 +164,7 @@
       <div class="split-copy">
         <p class="eyebrow reveal">Звук</p>
         <h2 class="reveal">Эквалайзер, ReplayGain и кроссфейд</h2>
-        <p class="section-lead reveal">Между декодером и наушниками — небольшой, но серьёзный аудиотракт. Всё обрабатывается на устройстве.</p>
+        <p class="section-lead reveal">Эквалайзер, ReplayGain и кроссфейд работают на устройстве — между декодером и наушниками.</p>
         <ul class="ticks reveal">
           <li>FFT-визуализатор — 48 лог-полос, 20 Гц–16 кГц</li>
           <li>5-полосный эквалайзер — ±15 дБ, пресеты, отключение</li>
@@ -193,7 +197,7 @@
       <div class="split-copy">
         <p class="eyebrow reveal">Библиотека</p>
         <h2 class="reveal">Треки, альбомы, папки и плейлисты</h2>
-        <p class="section-lead reveal">Вся музыка, которая у тебя уже есть, — в том порядке, в котором тебе удобно.</p>
+        <p class="section-lead reveal">Локальные файлы: исполнители и умные списки.</p>
         <ul class="ticks reveal">
           <li>Треки, альбомы и исполнители</li>
           <li>Папки, жанры и годы (Android)</li>
@@ -201,7 +205,7 @@
           <li>Умные списки: недавно добавленные, недавно прослушанные, часто воспроизводимые и длинные треки</li>
           <li>Плейлисты с перетаскиванием</li>
           <li>CUE-листы; импорт m3u на Android</li>
-          <li>Встроенные обложки и обложки из папок</li>
+          <li>Встроенные обложки; обложки из папок на Android</li>
         </ul>
         <p class="fine reveal">iOS импортирует файлы в приложение. Android читает библиотеку на месте.</p>
       </div>
@@ -212,7 +216,7 @@
     <div class="wrap">
       <p class="eyebrow reveal">Оформление</p>
       <h2 class="reveal">Темы плеера</h2>
-      <p class="section-lead reveal">Blue, Dark, Light, Magenta, Green, Red и Orange — те же семь палитр, что в LudensScope. Нажми на цвет — плеер изменится сразу.</p>
+      <p class="section-lead reveal">Blue, Dark, Light, Magenta, Green, Red и Orange. Нажми на цвет — плеер изменится сразу.</p>
 
       <div class="theme-picker reveal" data-theme-picker>
         <div class="theme-phone">
@@ -260,7 +264,7 @@
     <div class="wrap">
       <p class="eyebrow reveal">Скачать</p>
       <h2 class="reveal">Бесплатно и с открытым кодом</h2>
-      <p class="section-lead reveal">APK для Android и IPA для iOS пока доступны на GitHub. Оба приложения сами проверяют обновления.</p>
+      <p class="section-lead reveal">APK для Android и IPA для iOS доступны на GitHub. Оба приложения проверяют обновления автоматически.</p>
 
       <div class="downloads two">
         <a class="download reveal" data-download="android" href="https://github.com/ltillegal/pulse-builds/releases/download/v1.9.42/OndaPlayer-1.9.42.apk" target="_blank" rel="noopener">
@@ -278,6 +282,20 @@
       </div>
 
       <p class="fine reveal">iOS-сборки не подписаны — установи IPA через AltStore, LiveContainer или Sideloadly. Android скачивает обновление и открывает системный установщик, iOS открывает загрузку нового IPA в Safari. <a href="https://github.com/ltillegal/pulse" target="_blank" rel="noopener">Исходники на GitHub</a> · <a href="https://github.com/ltillegal/pulse-builds/releases" target="_blank" rel="noopener">все релизы</a>.</p>
+    </div>
+  </section>
+  <section class="section" id="support">
+    <div class="wrap">
+      <div class="donate-inner reveal">
+        <div class="donate-heart" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.35-7-9a4 4 0 0 1 7-2.65A4 4 0 0 1 19 11c0 4.65-7 9-7 9Z"></path></svg></div>
+        <div class="donate-copy">
+          <h2>Поддержать OndaPlayer</h2>
+          <p>OndaPlayer бесплатен, исходный код открыт. Если он полезен, можно поддержать разработку донатом через PayPal.</p>
+        </div>
+        <div class="donate-actions">
+          <a class="btn btn-primary" href="https://www.paypal.com/donate/?business=0eskimo0%40gmail.com&amp;item_name=OndaPlayer&amp;currency_code=EUR&amp;amount=2" target="_blank" rel="noopener">Поддержать</a>
+        </div>
+      </div>
     </div>
   </section>
 </main>

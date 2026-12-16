@@ -45,21 +45,21 @@ When releases change, the fallback URLs in both HTML files should be refreshed
 
 ## Screenshots
 
-The main phone images are Android screenshots of OndaPlayer (English UI),
+The phone images are Android screenshots of OndaPlayer 1.9.42 (English UI),
 cropped to remove the status bar and the system navigation bar, then resized
 to 720 px wide:
 
 - `player.jpg` — now playing with album artwork and the spectrum wave (1.9.42; also used in the OG cards)
-- `library.jpg` — library home (1.9.35)
-- `songs.jpg` — songs list with search and A–Z index (1.9.35)
-- `equalizer.jpg` — equalizer dialog (1.9.35)
+- `library.jpg` — library: genres, years and smart lists
+- `songs.jpg` — songs list with search and A–Z index
+- `equalizer.jpg` — equalizer enabled with the Jazz preset selected
 - `themes/*.jpg` — the player in all seven themes (Blue, Dark, Light, Magenta,
   Green, Red, Orange), used by the interactive theme picker; see below
 
-The theme picker uses seven fresh player shots from OndaPlayer 1.9.42
-(English UI, same crop) in `assets/themes/`; the app's palette is applied to the
-player, buttons and Genre curve. The status bar above the phone is synthetic and
-its colours are switched together with the screenshot by `app.js`.
+The seven `themes/*.jpg` shots are from the same build; the app's palette is
+applied to the player, buttons and Genre curve. The status bar above the phone
+is synthetic and its colours are switched together with the screenshot by
+`app.js`.
 
 Regenerate them by taking fresh `adb exec-out screencap -p` screenshots and running
 the crop (top 64 px, bottom 100 px) with ImageMagick.
