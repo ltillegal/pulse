@@ -5,24 +5,24 @@ struct TestLocale {
     let localeIdentifier: String
     let tabTitles: [String]
     let libraryHeading: String
-    let visualizerTitle: String
+    let unknownGenre: String
 
     static let english = TestLocale(language: "en", localeIdentifier: "en_US",
                                     tabTitles: ["Library", "Playlists", "Settings"],
                                     libraryHeading: "Library",
-                                    visualizerTitle: "Visualizer")
+                                    unknownGenre: "Unknown genre")
     static let russian = TestLocale(language: "ru", localeIdentifier: "ru_RU",
                                     tabTitles: ["Библиотека", "Плейлисты", "Настройки"],
                                     libraryHeading: "Библиотека",
-                                    visualizerTitle: "Визуализация")
+                                    unknownGenre: "Без жанра")
     static let spanish = TestLocale(language: "es", localeIdentifier: "es_ES",
                                     tabTitles: ["Biblioteca", "Listas", "Ajustes"],
                                     libraryHeading: "Biblioteca",
-                                    visualizerTitle: "Visualización")
+                                    unknownGenre: "Género desconocido")
     static let chinese = TestLocale(language: "zh-Hans", localeIdentifier: "zh_CN",
                                     tabTitles: ["媒体库", "播放列表", "设置"],
                                     libraryHeading: "媒体库",
-                                    visualizerTitle: "可视化")
+                                    unknownGenre: "未知类型")
 }
 
 class PulseUITests: XCTestCase {
@@ -119,7 +119,7 @@ class PulseUITests: XCTestCase {
         XCTAssertNotEqual(before, after, "elapsed time should advance while playing")
 
         // The visualizer and equalizer controls are reachable from the player.
-        XCTAssertTrue(app.staticTexts[l10n.visualizerTitle].exists || app.buttons[l10n.visualizerTitle].exists)
+        XCTAssertTrue(app.staticTexts[l10n.unknownGenre].waitForExistence(timeout: 5), "genre label is missing")
     }
 
     func testAudioSettingsScreens() throws {

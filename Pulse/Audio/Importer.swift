@@ -52,14 +52,16 @@ enum Importer {
         var added = 0
         for url in audioDestinations where !referenced.contains(url.lastPathComponent) {
             let info = await metadata(for: url)
-            let gain = ReplayGainReader.read(url)
+            let tags = ReplayGainReader.tags(url)
+            let genre = tags.genre ?? info.genre
             let track = Track(fileName: url.lastPathComponent,
                               title: info.title,
                               artist: info.artist,
                               album: info.album,
+                              genre: genre,
                               duration: info.duration,
                               artwork: info.artwork,
-                              replayGain: gain == 0 ? nil : gain)
+                              replayGain: tags.replayGainDB == 0 ? nil : tags.replayGainDB)
             context.insert(track)
             added += 1
         }
@@ -89,6 +91,8 @@ enum Importer {
         removePlainTracks(for: audioName, context: context)
 
         let info = await metadata(for: entry.audio)
+        let tags = ReplayGainReader.tags(entry.audio)
+        let genre = tags.genre ?? info.genre
         var created = 0
 
         for cueTrack in entry.sheet.tracks {
@@ -97,17 +101,17 @@ enum Importer {
             let duration = resolvedDuration(cueTrack: cueTrack, fileDuration: info.duration)
             let end = cueTrack.end > cueTrack.start ? cueTrack.end : 0
 
-            let gain = ReplayGainReader.read(entry.audio)
             let track = Track(fileName: audioName,
                               title: title,
                               artist: artist,
                               album: entry.sheet.album,
+                              genre: genre,
                               duration: duration,
                               artwork: info.artwork,
                               cueStart: cueTrack.start,
                               cueEnd: end,
                               cueFile: entry.cue.lastPathComponent,
-                              replayGain: gain == 0 ? nil : gain)
+                              replayGain: tags.replayGainDB == 0 ? nil : tags.replayGainDB)
             context.insert(track)
             created += 1
         }
@@ -160,16 +164,27 @@ enum Importer {
     }
 
     private static func metadata(for url: URL) async
-        -> (title: String, artist: String, album: String, duration: Double, artwork: Data?) {
+        -> (title: String, artist: String, album: String, duration: Double, artwork: Data?, genre: String?) {
         let asset = AVURLAsset(url: url)
         var title = url.deletingPathExtension().lastPathComponent
         var artist = ""
         var album = ""
         var artwork: Data?
+        var genre: String?
         var duration: Double = 0
 
         if let list = try? await asset.load(.metadata) {
+            let genreIdentifiers: Set<AVMetadataIdentifier> = [
+                .iTunesMetadataUserGenre,
+                .iTunesMetadataPredefinedGenre,
+                .quickTimeMetadataGenre,
+                .quickTimeUserDataGenre
+            ]
             for item in list {
+                if let identifier = item.identifier, genreIdentifiers.contains(identifier),
+                   let text = try? await item.load(.stringValue), !text.isEmpty {
+                    genre = text
+                }
                 guard let key = item.commonKey else { continue }
                 switch key {
                 case .commonKeyTitle:
@@ -199,6 +214,6 @@ enum Importer {
             if seconds.isFinite, seconds > 0 { duration = seconds }
         }
 
-        return (title, artist, album, duration, artwork)
+        return (title, artist, album, duration, artwork, genre)
     }
 }

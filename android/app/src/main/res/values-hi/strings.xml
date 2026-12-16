@@ -48,6 +48,7 @@
     <string name="download_failed">डाउनलोड विफल रहा</string>
     <string name="artists">कलाकार</string>
     <string name="folders">फ़ोल्डर्स</string>
+    <string name="genre">शैली</string>
     <string name="genres">शैलिया</string>
     <string name="years">साल</string>
     <string name="unknown_artist">अज्ञात आर्टिस्ट</string>

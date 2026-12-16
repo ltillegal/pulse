@@ -9,9 +9,20 @@ struct PlayerView: View {
 
     @State private var scrub: Double?
     @State private var showEqualizer = false
-    @State private var showVisualizer = false
 
     private var theme: Palette { themeStore.theme.palette }
+
+    private var genre: String {
+        (player.current?.genre ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var genreLabel: String {
+        genre.isEmpty ? L10n.t("Unknown genre") : genre
+    }
+
+    private var genreProfile: Int? {
+        GenreProfiles.index(for: genre)
+    }
 
     var body: some View {
         ZStack {
@@ -24,31 +35,31 @@ struct PlayerView: View {
                     .frame(width: 36, height: 5)
                     .padding(.top, 8)
 
-                ZStack {
-                    if showVisualizer {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(theme.panel.opacity(0.6))
-                        SpectrumBarsView(store: spectrum, color: theme.accent)
-                            .padding(.horizontal, 18)
-                            .padding(.vertical, 42)
-                    } else {
-                        ArtworkView(data: player.current?.artwork, size: 300, corner: 16)
+                ZStack(alignment: .topLeading) {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(theme.panel.opacity(0.6))
+                    SpectrumWaveView(store: spectrum, color: theme.accent, accent2: theme.accent2, profileIndex: genreProfile)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 54)
+                        .padding(.bottom, 18)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L10n.t("Genre").uppercased())
+                            .font(.caption2.weight(.medium))
+                            .tracking(1.4)
+                            .foregroundStyle(theme.textDim)
+                        Text(genreLabel)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(theme.text)
+                            .lineLimit(1)
                     }
-                    Image(systemName: "waveform")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(showVisualizer ? theme.accent : theme.textDim.opacity(0.6))
-                        .padding(12)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 14)
                 }
-                .frame(width: 300, height: 300)
+                .frame(maxWidth: .infinity)
+                .frame(height: 250)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
                 .padding(.top, 8)
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    showVisualizer.toggle()
-                    Haptics.impact()
-                }
 
                 VStack(spacing: 4) {
                     Text(player.current?.title ?? "")
@@ -125,9 +136,6 @@ struct PlayerView: View {
                 HStack(spacing: 12) {
                     actionPill(title: L10n.t("Equalizer"), icon: "slider.horizontal.3") {
                         showEqualizer = true
-                    }
-                    actionPill(title: L10n.t("Visualizer"), icon: "waveform", active: showVisualizer) {
-                        showVisualizer.toggle()
                     }
                 }
 

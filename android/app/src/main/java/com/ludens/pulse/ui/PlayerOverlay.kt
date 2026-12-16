@@ -69,8 +69,9 @@ import com.ludens.pulse.R
 import com.ludens.pulse.playback.PlaybackViewModel
 import com.ludens.pulse.ui.theme.Palette
 
-/// Poweramp-style now-playing screen: blurred cover backdrop, large elevated art,
-/// accent transport controls, action chips and a slim "up next" line.
+/// Wave-first now-playing screen: a smooth genre-coloured spectrum panel in place
+/// of the album sleeve, accent transport controls, action chips and a slim
+/// "up next" line.
 @Composable
 fun PlayerOverlay(
     player: PlaybackViewModel,
@@ -79,9 +80,6 @@ fun PlayerOverlay(
     onOpenQueue: () -> Unit = {}
 ) {
     var showEqualizer by remember { mutableStateOf(false) }
-    var spectrumShown by rememberSaveable { mutableStateOf(false) }
-    val analyserActive by Spectrum.active.collectAsStateWithLifecycle()
-    val showSpectrum = spectrumShown && analyserActive
     val track = player.current
 
     Box(
@@ -89,31 +87,8 @@ fun PlayerOverlay(
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(palette.bg, palette.bgBottom)))
     ) {
-        track?.artworkUri?.let { uri ->
-            SubcomposeAsyncImage(
-                model = uri,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                alpha = 0.24f,
-                modifier = Modifier.fillMaxSize().blur(46.dp)
-            )
-        }
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            palette.bg.copy(alpha = 0.64f),
-                            palette.bg.copy(alpha = 0.9f),
-                            palette.bgBottom
-                        )
-                    )
-                )
-        )
-
         BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
-            val artSize = minOf(maxHeight - 376.dp, maxWidth - 40.dp).coerceIn(120.dp, 320.dp)
+            val waveHeight = minOf(maxHeight - 380.dp, 250.dp).coerceIn(140.dp, 250.dp)
 
             Column(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 6.dp),
@@ -147,30 +122,18 @@ fun PlayerOverlay(
                     )
                 }
 
-                val artShape = RoundedCornerShape(22.dp)
                 Box(
                     modifier = Modifier
                         .padding(top = 10.dp)
-                        .size(artSize)
-                        .shadow(28.dp, artShape, clip = false)
-                        .clip(artShape)
-                        .background(palette.panel.copy(alpha = 0.6f))
-                        .clickable { spectrumShown = !spectrumShown },
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .height(waveHeight)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(palette.panel.copy(alpha = 0.55f))
                 ) {
-                    if (showSpectrum) {
-                        SpectrumBars(
-                            palette,
-                            Modifier.padding(horizontal = 16.dp, vertical = 36.dp).height(artSize * 0.6f)
-                        )
-                    } else {
-                        Artwork(uri = track?.artworkUri, size = artSize, corner = 22.dp)
-                    }
-                    Icon(
-                        imageVector = Icons.Filled.Equalizer,
-                        contentDescription = null,
-                        tint = if (showSpectrum) palette.accent else palette.textDim.copy(alpha = 0.65f),
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(14.dp).size(20.dp)
+                    SpectrumWave(
+                        palette = palette,
+                        genre = track?.genre.orEmpty(),
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
 
@@ -254,13 +217,6 @@ fun PlayerOverlay(
                         active = false,
                         palette = palette,
                         onClick = { showEqualizer = true }
-                    )
-                    PlayerChip(
-                        label = stringResource(R.string.visualizer),
-                        icon = Icons.Filled.Equalizer,
-                        active = showSpectrum,
-                        palette = palette,
-                        onClick = { spectrumShown = !spectrumShown }
                     )
                 }
 

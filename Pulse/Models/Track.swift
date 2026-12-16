@@ -8,6 +8,8 @@ final class Track {
     var title: String
     var artist: String
     var album: String
+    /// Genre tag, read at import. Optional so existing stores migrate.
+    var genre: String?
     var duration: Double
     @Attribute(.externalStorage) var artwork: Data?
     var addedAt: Date
@@ -23,6 +25,7 @@ final class Track {
          title: String,
          artist: String,
          album: String,
+         genre: String? = nil,
          duration: Double,
          artwork: Data? = nil,
          addedAt: Date = .now,
@@ -35,6 +38,7 @@ final class Track {
         self.title = title
         self.artist = artist
         self.album = album
+        self.genre = genre
         self.duration = duration
         self.artwork = artwork
         self.addedAt = addedAt

@@ -1,30 +1,148 @@
+import Foundation
 import SwiftUI
 
-/// FFT bars for the now-playing artwork toggle.
-struct SpectrumBarsView: View {
+/// Smooth now-playing spectrum wave, styled after LudensScope's GENRES view.
+/// The live FFT is drawn as a soft curve; when the genre tag matches one of the
+/// reference profiles, its p10-p90 corridor and median are drawn in amber behind it.
+struct SpectrumWaveView: View {
     @ObservedObject var store: SpectrumStore
     let color: Color
+    let accent2: Color
+    let profileIndex: Int?
 
     var body: some View {
         Canvas { context, size in
-            let bars = store.bars
-            guard !bars.isEmpty, size.width > 0, size.height > 0 else { return }
-            let count = bars.count
-            let slot = size.width / CGFloat(count)
-            let barWidth = slot * 0.62
-            for index in 0..<count {
-                let value = CGFloat(min(max(bars[index], 0), 1))
-                let height = max(2, value * size.height)
-                let x = CGFloat(index) * slot + (slot - barWidth) / 2
-                let rect = CGRect(x: x, y: size.height - height, width: barWidth, height: height)
-                context.fill(Path(roundedRect: rect, cornerRadius: barWidth / 2), with: .color(color))
-                if index < store.peaks.count {
-                    let peak = CGFloat(min(max(store.peaks[index], 0), 1))
-                    let y = size.height - max(2, peak * size.height)
-                    let dot = CGRect(x: x, y: y - 1, width: barWidth, height: 2)
-                    context.fill(Path(roundedRect: dot, cornerRadius: 1), with: .color(color.opacity(0.4)))
+            guard size.width > 0, size.height > 0 else { return }
+            drawGrid(context, size)
+            if store.active, !store.bars.isEmpty {
+                if let index = profileIndex, index >= 0, index < GenreProfiles.names.count, store.anchorDb > -80 {
+                    drawGenreCorridor(context, size, index: index)
                 }
+                drawLiveWave(context, size)
+            } else {
+                drawIdleWave(context, size)
             }
         }
+    }
+
+    private func drawGrid(_ context: GraphicsContext, _ size: CGSize) {
+        for fraction in [0.25, 0.5, 0.75] {
+            var path = Path()
+            let y = size.height * fraction
+            path.move(to: CGPoint(x: 0, y: y))
+            path.addLine(to: CGPoint(x: size.width, y: y))
+            context.stroke(path, with: .color(color.opacity(0.07)), lineWidth: 1)
+        }
+    }
+
+    private func drawLiveWave(_ context: GraphicsContext, _ size: CGSize) {
+        let bars = store.bars
+        let count = bars.count
+        guard count > 1 else { return }
+        var points: [CGPoint] = []
+        points.reserveCapacity(count)
+        for index in 0..<count {
+            let value = CGFloat(min(max(bars[index], 0), 1))
+            let x = size.width * CGFloat(index) / CGFloat(count - 1)
+            points.append(CGPoint(x: x, y: size.height - value * size.height))
+        }
+        let wave = smoothPath(points)
+        var fill = wave
+        fill.addLine(to: CGPoint(x: size.width, y: size.height))
+        fill.addLine(to: CGPoint(x: 0, y: size.height))
+        fill.closeSubpath()
+        context.fill(fill, with: .linearGradient(
+            Gradient(colors: [color.opacity(0.28), color.opacity(0.015)]),
+            startPoint: CGPoint(x: 0, y: 0),
+            endPoint: CGPoint(x: 0, y: size.height)
+        ))
+        context.stroke(wave, with: .color(color.opacity(0.14)),
+                       style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))
+        context.stroke(wave, with: .color(color.opacity(0.32)),
+                       style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+        context.stroke(wave, with: .color(color),
+                       style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+    }
+
+    private func drawGenreCorridor(_ context: GraphicsContext, _ size: CGSize, index: Int) {
+        let medianCurve = GenreProfiles.median[index]
+        let lowCurve = GenreProfiles.low[index]
+        let highCurve = GenreProfiles.high[index]
+        let anchor = Double(store.anchorDb)
+
+        var lowPoints: [CGPoint] = []
+        var highPoints: [CGPoint] = []
+        var medianPoints: [CGPoint] = []
+        for point in 0..<GenreProfiles.points {
+            let hz = 20 * pow(20000.0 / 20.0, Double(point) / Double(GenreProfiles.points - 1))
+            if hz > 16000 { break }
+            let fraction = min(max(log(hz / 20) / log(16000.0 / 20.0), 0), 1)
+            let x = size.width * fraction
+            let tilt = 1 + fraction * 0.8
+            func y(_ db: Float) -> CGFloat {
+                let normalized = min(max((Double(db) + anchor + 60) / 60, 0), 1)
+                let value = min(max(normalized * tilt, 0), 1)
+                return size.height * (1 - value)
+            }
+            lowPoints.append(CGPoint(x: x, y: y(lowCurve[point])))
+            highPoints.append(CGPoint(x: x, y: y(highCurve[point])))
+            medianPoints.append(CGPoint(x: x, y: y(medianCurve[point])))
+        }
+        guard highPoints.count >= 2 else { return }
+
+        var band = Path()
+        band.move(to: highPoints[0])
+        for point in highPoints.dropFirst() { band.addLine(to: point) }
+        for point in lowPoints.reversed() { band.addLine(to: point) }
+        band.closeSubpath()
+
+        context.fill(band, with: .linearGradient(
+            Gradient(colors: [accent2.opacity(0.13), accent2.opacity(0.015)]),
+            startPoint: CGPoint(x: 0, y: 0),
+            endPoint: CGPoint(x: 0, y: size.height)
+        ))
+        context.stroke(band, with: .color(accent2.opacity(0.22)), lineWidth: 0.9)
+        context.stroke(smoothPath(medianPoints), with: .color(accent2.opacity(0.85)),
+                       style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
+    }
+
+    private func drawIdleWave(_ context: GraphicsContext, _ size: CGSize) {
+        var points: [CGPoint] = []
+        for index in 0...48 {
+            let fraction = Double(index) / 48
+            let value = min(max(0.42 + 0.18 * sin(fraction * Double.pi * 3.2)
+                                + 0.07 * sin(fraction * Double.pi * 8 + 0.8), 0), 1)
+            points.append(CGPoint(x: size.width * fraction, y: size.height * (1 - value)))
+        }
+        let wave = smoothPath(points)
+        var fill = wave
+        fill.addLine(to: CGPoint(x: size.width, y: size.height))
+        fill.addLine(to: CGPoint(x: 0, y: size.height))
+        fill.closeSubpath()
+        context.fill(fill, with: .linearGradient(
+            Gradient(colors: [color.opacity(0.10), color.opacity(0)]),
+            startPoint: CGPoint(x: 0, y: 0),
+            endPoint: CGPoint(x: 0, y: size.height)
+        ))
+        context.stroke(wave, with: .color(color.opacity(0.35)),
+                       style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+    }
+
+    private func smoothPath(_ points: [CGPoint]) -> Path {
+        var path = Path()
+        guard let first = points.first else { return path }
+        path.move(to: first)
+        guard points.count > 2 else {
+            for point in points.dropFirst() { path.addLine(to: point) }
+            return path
+        }
+        for index in 1..<(points.count - 1) {
+            let point = points[index]
+            let next = points[index + 1]
+            let mid = CGPoint(x: (point.x + next.x) / 2, y: (point.y + next.y) / 2)
+            path.addQuadCurve(to: mid, control: point)
+        }
+        path.addLine(to: points[points.count - 1])
+        return path
     }
 }

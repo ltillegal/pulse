@@ -48,6 +48,7 @@
     <string name="download_failed">Descarga fallida</string>
     <string name="artists">Artistas</string>
     <string name="folders">Carpetas</string>
+    <string name="genre">Género</string>
     <string name="genres">Géneros</string>
     <string name="years">Años</string>
     <string name="unknown_artist">Artista desconocido</string>

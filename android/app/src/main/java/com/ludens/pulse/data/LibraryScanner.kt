@@ -46,6 +46,8 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
         tracks += audio
             .filter { it.path !in usedPaths }
             .map { row ->
+                val extension = File(row.path).extension
+                val tags = ReplayGainReader.readTags(row.path, extension)
                 TrackEntity(
                     id = row.uri,
                     uri = row.uri,
@@ -56,12 +58,12 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
                     durationMs = row.durationMs,
                     artworkUri = folderArt(row.path) ?: artworkUri(row.albumId),
                     folder = File(row.path).parent ?: "",
-                    genre = row.genre,
+                    genre = row.genre.ifBlank { tagGenre(row.path, tags) },
                     year = row.year,
                     format = File(row.path).extension.lowercase(),
                     sampleRate = if (row.path.endsWith(".flac", true)) flacInfo(row.path)?.first ?: 0 else 0,
                     bitsPerSample = if (row.path.endsWith(".flac", true)) flacInfo(row.path)?.second ?: 0 else 0,
-                    replayGain = ReplayGainReader.read(row.path, File(row.path).extension) ?: 0f
+                    replayGain = tags.replayGain ?: 0f
                 )
             }
 
@@ -87,6 +89,26 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
         existing.keys.filter { it !in newIds }.forEach { dao.deleteTrack(it) }
 
         merged.size
+    }
+
+    /**
+     * Genre from the file itself when MediaStore has none. FLAC/MP3 tags are
+     * parsed by ReplayGainReader; other containers (m4a, wav, ape) go through
+     * MediaMetadataRetriever.
+     */
+    private fun tagGenre(path: String, tags: TrackTags): String {
+        tags.genre?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+        val extension = File(path).extension.lowercase()
+        if (extension == "flac" || extension == "mp3") return ""
+        return runCatching {
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(path)
+                retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_GENRE)?.trim().orEmpty()
+            } finally {
+                retriever.release()
+            }
+        }.getOrDefault("")
     }
 
     /// Reads sample rate and bit depth out of a FLAC STREAMINFO block.
@@ -383,6 +405,8 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
 
         val album = albumTitle.ifBlank { row.album }
         val artist = albumArtist.ifBlank { row.artist }
+        val audioTags = ReplayGainReader.readTags(audioPath, File(audioPath).extension)
+        val genre = row.genre.ifBlank { tagGenre(audioPath, audioTags) }
 
         val tracks = entries.mapIndexed { index, (start, title, performer) ->
             val end = entries.getOrNull(index + 1)?.first ?: row.durationMs
@@ -395,7 +419,7 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
                 durationMs = (end - start).coerceAtLeast(0),
                 artworkUri = folderArt(audioPath) ?: artworkUri(row.albumId),
                 folder = File(audioPath).parent ?: "",
-                genre = row.genre,
+                genre = genre,
                 year = row.year,
                 format = "cue",
                 sampleRate = flacInfo(audioPath)?.first ?: 0,

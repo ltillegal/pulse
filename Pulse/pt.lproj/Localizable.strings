@@ -71,3 +71,5 @@
 "Update available: %@" = "Atualização disponível: %@";
 "Later" = "Mais tarde";
 "Download the new version in Safari, then install it with AltStore, LiveContainer or Files." = "Baixe a nova versão no Safari e depois instale-a com AltStore, LiveContainer ou Arquivos.";
+"Genre" = "Gênero";
+"Unknown genre" = "Gênero desconhecido";

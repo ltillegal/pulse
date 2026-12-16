@@ -48,6 +48,7 @@
     <string name="download_failed">Pobieranie nie powiodło się</string>
     <string name="artists">Wykonawcy</string>
     <string name="folders">Foldery</string>
+    <string name="genre">Gatunek</string>
     <string name="genres">Gatunki</string>
     <string name="years">Lata</string>
     <string name="unknown_artist">Nieznany wykonawca</string>

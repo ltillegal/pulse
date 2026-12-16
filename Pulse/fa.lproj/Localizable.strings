@@ -71,3 +71,5 @@
 "Update available: %@" = "به‌روزرسانی موجود است: %@";
 "Later" = "بعداً";
 "Download the new version in Safari, then install it with AltStore, LiveContainer or Files." = "نسخهٔ جدید را در Safari دانلود کنید و سپس آن را با AltStore، LiveContainer یا Files نصب کنید.";
+"Genre" = "ژانر";
+"Unknown genre" = "ژانر نامشخص";

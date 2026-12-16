@@ -18,10 +18,13 @@ final class ReplayGainTests: XCTestCase {
         }
         le32(UInt32(vendor.utf8.count))
         block.append(contentsOf: vendor.utf8)
-        le32(1)
+        le32(2)
         let comment = "REPLAYGAIN_TRACK_GAIN=+2.50 dB"
         le32(UInt32(comment.utf8.count))
         block.append(contentsOf: comment.utf8)
+        let genreComment = "GENRE=Jazz"
+        le32(UInt32(genreComment.utf8.count))
+        block.append(contentsOf: genreComment.utf8)
 
         var file = Data("fLaC".utf8)
         let length = block.count
@@ -30,6 +33,29 @@ final class ReplayGainTests: XCTestCase {
 
         let url = try tempFile(file, name: "sample.flac")
         XCTAssertEqual(ReplayGainReader.read(url), 2.5, accuracy: 0.0001)
+        XCTAssertEqual(ReplayGainReader.tags(url).genre, "Jazz")
+    }
+
+    func testParsesMP3GenreFrame() throws {
+        var frame = Data([0])
+        frame.append(contentsOf: "Thrash Metal".utf8)
+
+        var body = Data()
+        body.append(contentsOf: "TCON".utf8)
+        body.append(contentsOf: [UInt8((frame.count >> 24) & 0xFF), UInt8((frame.count >> 16) & 0xFF),
+                                UInt8((frame.count >> 8) & 0xFF), UInt8(frame.count & 0xFF)])
+        body.append(contentsOf: [0, 0]) // frame flags
+        body.append(frame)
+
+        var file = Data([0x49, 0x44, 0x33, 3, 0, 0])
+        let size = body.count
+        file.append(contentsOf: [UInt8((size >> 21) & 0x7F), UInt8((size >> 14) & 0x7F),
+                                 UInt8((size >> 7) & 0x7F), UInt8(size & 0x7F)])
+        file.append(body)
+
+        let url = try tempFile(file, name: "sample.mp3")
+        let tags = ReplayGainReader.tags(url)
+        XCTAssertEqual(tags.genre, "Thrash Metal")
     }
 
     func testParsesMP3TXXXFrame() throws {

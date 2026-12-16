@@ -6,6 +6,7 @@ import Combine
 final class SpectrumStore: ObservableObject {
     @Published private(set) var bars: [Float] = []
     @Published private(set) var peaks: [Float] = []
+    @Published private(set) var anchorDb: Float = -60
     @Published private(set) var active = false
 
     private let fftSize = 1024
@@ -21,7 +22,9 @@ final class SpectrumStore: ObservableObject {
     private var configuredRate: Double = 0
     private var barStart = [Int](repeating: 1, count: 48)
     private var barEnd = [Int](repeating: 2, count: 48)
+    private var barHz = [Float](repeating: 0, count: 48)
     private var smoothed = [Float](repeating: 0, count: 48)
+    private var smoothedPlain = [Float](repeating: 0, count: 48)
     private var peakHold = [Float](repeating: 0, count: 48)
     private let window: [Float] = (0..<1024).map { index in
         Float(0.5 - 0.5 * cos(2.0 * Double.pi * Double(index) / 1023.0))
@@ -55,6 +58,7 @@ final class SpectrumStore: ObservableObject {
             let end = Int(to / maxFreq * Float(fftSize / 2))
             barStart[bar] = min(max(start, 1), fftSize / 2 - 1)
             barEnd[bar] = min(max(end, barStart[bar] + 1), fftSize / 2)
+            barHz[bar] = (from * to).squareRoot()
         }
     }
 
@@ -80,6 +84,7 @@ final class SpectrumStore: ObservableObject {
         pending = 0
         for bar in 0..<barCount {
             smoothed[bar] = 0
+            smoothedPlain[bar] = 0
             peakHold[bar] = 0
         }
         lastPublish = .distantPast
@@ -87,6 +92,7 @@ final class SpectrumStore: ObservableObject {
         DispatchQueue.main.async { [weak self] in
             self?.bars = []
             self?.peaks = []
+            self?.anchorDb = -60
             self?.active = false
         }
     }
@@ -119,9 +125,22 @@ final class SpectrumStore: ObservableObject {
                 let target = min(max(normalized * tilt, 0), 1)
                 let previous = smoothed[bar]
                 smoothed[bar] = previous + (target - previous) * (target > previous ? 0.55 : 0.16)
+                let previousPlain = smoothedPlain[bar]
+                smoothedPlain[bar] = previousPlain + (normalized - previousPlain) * (normalized > previousPlain ? 0.55 : 0.16)
                 peakHold[bar] = max(smoothed[bar], peakHold[bar] * 0.90)
             }
         }
+
+        var anchorSum: Float = 0
+        var anchorCount = 0
+        for bar in 0..<barCount {
+            let hz = barHz[bar]
+            if hz >= 100 && hz <= 10000 {
+                anchorSum += smoothedPlain[bar] * 60 - 60
+                anchorCount += 1
+            }
+        }
+        let anchor = anchorCount > 0 ? anchorSum / Float(anchorCount) : -60
 
         let now = Date()
         guard now.timeIntervalSince(lastPublish) >= 0.045 else { return }
@@ -131,6 +150,7 @@ final class SpectrumStore: ObservableObject {
         DispatchQueue.main.async { [weak self] in
             self?.bars = barsCopy
             self?.peaks = peaksCopy
+            self?.anchorDb = anchor
             self?.active = true
         }
     }

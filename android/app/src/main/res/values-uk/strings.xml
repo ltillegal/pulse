@@ -48,6 +48,7 @@
     <string name="download_failed">Помилка завантаження</string>
     <string name="artists">Виконавці</string>
     <string name="folders">Теки</string>
+    <string name="genre">Жанр</string>
     <string name="genres">Жанри</string>
     <string name="years">Роки</string>
     <string name="unknown_artist">Невідомий виконавець</string>

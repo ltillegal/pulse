@@ -1,18 +1,29 @@
 import Foundation
 
-/// Reads a ReplayGain track gain (dB) from FLAC Vorbis comments or MP3 ID3v2 TXXX frames.
+struct TrackTags {
+    let replayGainDB: Double
+    let genre: String?
+}
+
+/// Reads a ReplayGain track gain (dB) and the genre from FLAC Vorbis comments
+/// or MP3 ID3v2 TXXX / TCON frames.
 enum ReplayGainReader {
-    static func read(_ url: URL) -> Double {
-        switch url.pathExtension.lowercased() {
-        case "flac": return readFlac(url) ?? 0
-        case "mp3": return readMp3(url) ?? 0
-        default: return 0
-        }
+    static func read(_ url: URL) -> Double { tags(url).replayGainDB }
+
+    static func tags(_ url: URL) -> TrackTags {
+        let parsed: (gain: Double?, genre: String?)? = {
+            switch url.pathExtension.lowercased() {
+            case "flac": return readFlac(url)
+            case "mp3": return readMp3(url)
+            default: return nil
+            }
+        }()
+        return TrackTags(replayGainDB: parsed?.gain ?? 0, genre: parsed?.genre)
     }
 
     // MARK: - FLAC
 
-    private static func readFlac(_ url: URL) -> Double? {
+    private static func readFlac(_ url: URL) -> (gain: Double?, genre: String?)? {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
         guard handle.readData(ofLength: 4) == Data("fLaC".utf8) else { return nil }
@@ -37,7 +48,7 @@ enum ReplayGainReader {
         }
     }
 
-    private static func parseVorbisComments(_ data: Data) -> Double? {
+    private static func parseVorbisComments(_ data: Data) -> (gain: Double?, genre: String?)? {
         var offset = 0
         func littleUInt32() -> Int? {
             guard offset + 4 <= data.count else { return nil }
@@ -52,6 +63,7 @@ enum ReplayGainReader {
 
         var track: Double?
         var album: Double?
+        var genre: String?
         for _ in 0..<count {
             guard let length = littleUInt32(), length >= 0, offset + length <= data.count else { break }
             let text = String(decoding: data[offset..<(offset + length)], as: UTF8.self)
@@ -61,15 +73,16 @@ enum ReplayGainReader {
             switch parts[0].uppercased() {
             case "REPLAYGAIN_TRACK_GAIN": track = track ?? parseDB(String(parts[1]))
             case "REPLAYGAIN_ALBUM_GAIN": album = album ?? parseDB(String(parts[1]))
+            case "GENRE": genre = genre ?? cleanGenre(String(parts[1]))
             default: break
             }
         }
-        return track ?? album
+        return (track ?? album, genre)
     }
 
-    // MARK: - MP3 (ID3v2.3 / 2.4 TXXX)
+    // MARK: - MP3 (ID3v2.3 / 2.4 TXXX and TCON)
 
-    private static func readMp3(_ url: URL) -> Double? {
+    private static func readMp3(_ url: URL) -> (gain: Double?, genre: String?)? {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
         let header = handle.readData(ofLength: 10)
@@ -83,6 +96,8 @@ enum ReplayGainReader {
         let tag = handle.readData(ofLength: size)
         guard tag.count == size else { return nil }
 
+        var gain: Double?
+        var genre: String?
         var offset = 0
         while offset + 10 <= tag.count {
             let id = String(decoding: tag[offset..<(offset + 4)], as: UTF8.self)
@@ -97,15 +112,16 @@ enum ReplayGainReader {
             }
             offset += 10
             guard rawSize > 0, offset + rawSize <= tag.count else { break }
+            let frame = tag[offset..<(offset + rawSize)]
             if id == "TXXX" {
-                let value = parseTXXX(tag[offset..<(offset + rawSize)])
-                offset += rawSize
-                if let value { return value }
-            } else {
-                offset += rawSize
+                if gain == nil, let value = parseTXXX(frame) { gain = value }
+            } else if id == "TCON" {
+                if genre == nil { genre = parseTCON(frame) }
             }
+            offset += rawSize
+            if gain != nil && genre != nil { break }
         }
-        return nil
+        return (gain, genre)
     }
 
     private static func parseTXXX(_ frame: Data) -> Double? {
@@ -125,15 +141,46 @@ enum ReplayGainReader {
                 index += 2
             }
             guard let splitIndex else { return nil }
-            description = String(data: Data(body[..<splitIndex]), encoding: .utf16) ?? ""
-            value = String(data: Data(body[(splitIndex + 2)...]), encoding: .utf16) ?? ""
+            let descriptionEncoding: String.Encoding = encoding == 1 ? .utf16 : .utf16BigEndian
+            description = String(data: Data(body[..<splitIndex]), encoding: descriptionEncoding) ?? ""
+            value = String(data: Data(body[(splitIndex + 2)...]), encoding: descriptionEncoding) ?? ""
         } else {
             guard let splitIndex = body.firstIndex(of: 0) else { return nil }
-            description = String(decoding: body[..<splitIndex], as: UTF8.self)
-            value = String(decoding: body[(splitIndex + 1)...], as: UTF8.self)
+            let stringEncoding: String.Encoding = encoding == 0 ? .isoLatin1 : .utf8
+            description = String(data: Data(body[..<splitIndex]), encoding: stringEncoding) ?? ""
+            value = String(data: Data(body[(splitIndex + 1)...]), encoding: stringEncoding) ?? ""
         }
         guard description.uppercased() == "REPLAYGAIN_TRACK_GAIN" else { return nil }
         return parseDB(value)
+    }
+
+    private static func parseTCON(_ frame: Data) -> String? {
+        guard let encoding = frame.first else { return nil }
+        let body = Data(frame.dropFirst())
+        let decoded: String?
+        switch encoding {
+        case 0: decoded = String(data: body, encoding: .isoLatin1)
+        case 1: decoded = String(data: body, encoding: .utf16)
+        case 2: decoded = String(data: body, encoding: .utf16BigEndian)
+        default: decoded = String(data: body, encoding: .utf8)
+        }
+        return cleanGenre(decoded ?? "")
+    }
+
+    private static func cleanGenre(_ raw: String) -> String? {
+        var value = raw.split(separator: "\0", maxSplits: 1).first.map(String.init) ?? ""
+        value = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return nil }
+        // TCON often stores "(17)" or "(17)Rock"; a bare numeric genre is skipped.
+        if value.hasPrefix("("), let closing = value.firstIndex(of: ")") {
+            let inside = value[value.index(after: value.startIndex)..<closing]
+            if !inside.isEmpty, inside.allSatisfy({ $0.isNumber }) {
+                value = String(value[value.index(after: closing)...]).trimmingCharacters(in: .whitespaces)
+            }
+        }
+        if !value.isEmpty, value.allSatisfy({ $0.isNumber }) { return nil }
+        guard !value.isEmpty else { return nil }
+        return String(value.prefix(60))
     }
 
     // MARK: - Value

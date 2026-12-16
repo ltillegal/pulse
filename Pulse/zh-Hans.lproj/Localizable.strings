@@ -71,3 +71,5 @@
 "Update available: %@" = "可用更新：%@";
 "Later" = "稍后";
 "Download the new version in Safari, then install it with AltStore, LiveContainer or Files." = "在 Safari 中下载新版本，然后用 AltStore、LiveContainer 或“文件”安装。";
+"Genre" = "流派";
+"Unknown genre" = "未知类型";

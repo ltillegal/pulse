@@ -48,6 +48,7 @@
     <string name="download_failed">Не удалось скачать обновление</string>
     <string name="artists">Исполнители</string>
     <string name="folders">Папки</string>
+    <string name="genre">Жанр</string>
     <string name="genres">Жанры</string>
     <string name="years">Годы</string>
     <string name="unknown_artist">Неизвестный исполнитель</string>

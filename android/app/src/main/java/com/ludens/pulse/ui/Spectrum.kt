@@ -32,7 +32,7 @@ import kotlin.math.sqrt
 /// 20 Hz - 16 kHz logarithmic bands, Hann window, attack/release and peak hold.
 /// PCM is fed by TapAudioProcessor, so no system Visualizer is required.
 object Spectrum {
-    data class State(val active: Boolean = false, val bars: FloatArray = FloatArray(0), val peaks: FloatArray = FloatArray(0))
+    data class State(val active: Boolean = false, val bars: FloatArray = FloatArray(0), val peaks: FloatArray = FloatArray(0), val anchorDb: Float = -60f)
 
     private const val FFT_SIZE = 1024
     private const val RING_SIZE = 4096
@@ -59,9 +59,11 @@ object Spectrum {
     private val real = FloatArray(FFT_SIZE)
     private val imag = FloatArray(FFT_SIZE)
     private val smoothed = FloatArray(BARS)
+    private val smoothedPlain = FloatArray(BARS)
     private val peaks = FloatArray(BARS)
     private val barStart = IntArray(BARS)
     private val barEnd = IntArray(BARS)
+    private val barHz = FloatArray(BARS)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var loop: Job? = null
@@ -81,6 +83,7 @@ object Spectrum {
             val to = low * (high / low).toDouble().pow((bar + 1).toDouble() / BARS)
             barStart[bar] = (from / maxFreq * (FFT_SIZE / 2)).toInt().coerceIn(1, FFT_SIZE / 2 - 1)
             barEnd[bar] = (to / maxFreq * (FFT_SIZE / 2)).toInt().coerceIn(barStart[bar] + 1, FFT_SIZE / 2)
+            barHz[bar] = sqrt((from * to).toFloat())
         }
     }
 
@@ -134,6 +137,11 @@ object Spectrum {
             writeIndex = 0
             pendingSamples = 0
         }
+        for (bar in 0 until BARS) {
+            smoothed[bar] = 0f
+            smoothedPlain[bar] = 0f
+            peaks[bar] = 0f
+        }
         _active.value = false
         _state.value = State()
     }
@@ -177,11 +185,27 @@ object Spectrum {
             } else {
                 smoothed[bar] + (target - smoothed[bar]) * 0.16f
             }
+            smoothedPlain[bar] = if (normalized > smoothedPlain[bar]) {
+                smoothedPlain[bar] + (normalized - smoothedPlain[bar]) * 0.55f
+            } else {
+                smoothedPlain[bar] + (normalized - smoothedPlain[bar]) * 0.16f
+            }
             peaks[bar] = maxOf(smoothed[bar], peaks[bar] * 0.90f)
         }
 
+        var anchorSum = 0f
+        var anchorCount = 0
+        for (bar in 0 until BARS) {
+            val hz = barHz[bar]
+            if (hz >= 100f && hz <= 10000f) {
+                anchorSum += smoothedPlain[bar] * 60f - 60f
+                anchorCount++
+            }
+        }
+        val anchor = if (anchorCount > 0) anchorSum / anchorCount else -60f
+
         _active.value = true
-        _state.value = State(active = true, bars = smoothed.copyOf(), peaks = peaks.copyOf())
+        _state.value = State(active = true, bars = smoothed.copyOf(), peaks = peaks.copyOf(), anchorDb = anchor)
     }
 
     private fun fft(re: FloatArray, im: FloatArray) {
@@ -226,39 +250,6 @@ object Spectrum {
                 start += length
             }
             length = length shl 1
-        }
-    }
-}
-
-@Composable
-fun SpectrumBars(palette: Palette, modifier: Modifier = Modifier) {
-    val state by Spectrum.state.collectAsStateWithLifecycle()
-    if (!state.active || state.bars.isEmpty()) return
-
-    Canvas(modifier = modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp)) {
-        val count = state.bars.size
-        val slot = size.width / count
-        val barWidth = slot * 0.62f
-
-        for (index in 0 until count) {
-            val value = state.bars[index].coerceIn(0f, 1f)
-            val height = (value * size.height).coerceAtLeast(2f)
-            val x = index * slot + (slot - barWidth) / 2f
-            drawRoundRect(
-                color = palette.accent.copy(alpha = 0.85f),
-                topLeft = Offset(x, size.height - height),
-                size = Size(barWidth, height),
-                cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
-            )
-
-            val peak = state.peaks[index].coerceIn(0f, 1f)
-            val peakY = size.height - (peak * size.height)
-            drawRoundRect(
-                color = palette.accent.copy(alpha = 0.45f),
-                topLeft = Offset(x, peakY.coerceAtLeast(0f)),
-                size = Size(barWidth, 2.5f),
-                cornerRadius = CornerRadius(1f, 1f)
-            )
         }
     }
 }

@@ -48,6 +48,7 @@
     <string name="download_failed">下载失败</string>
     <string name="artists">艺术家</string>
     <string name="folders">文件夹</string>
+    <string name="genre">流派</string>
     <string name="genres">流派</string>
     <string name="years">年份</string>
     <string name="unknown_artist">未知艺术家</string>

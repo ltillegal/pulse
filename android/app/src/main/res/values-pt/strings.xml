@@ -48,6 +48,7 @@
     <string name="download_failed">Falha no download</string>
     <string name="artists">Artistas</string>
     <string name="folders">Pastas</string>
+    <string name="genre">Gênero</string>
     <string name="genres">Gêneros</string>
     <string name="years">Anos</string>
     <string name="unknown_artist">Artista desconhecido</string>

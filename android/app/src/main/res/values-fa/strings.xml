@@ -38,6 +38,7 @@
     <string name="playlist_default_name">پخش‌لیست %1$d</string>
     <string name="artists">هنرمندان</string>
     <string name="folders">پوشه‌ها</string>
+    <string name="genre">ژانر</string>
     <string name="genres">ژانرها</string>
     <string name="years">سال‌ها</string>
     <string name="unknown_artist">هنرمند نامشخص</string>

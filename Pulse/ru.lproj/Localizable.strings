@@ -71,3 +71,5 @@
 "Update available: %@" = "Доступно обновление: %@";
 "Later" = "Позже";
 "Download the new version in Safari, then install it with AltStore, LiveContainer or Files." = "Скачай новую версию в Safari, затем установи её через AltStore, LiveContainer или «Файлы».";
+"Genre" = "Жанр";
+"Unknown genre" = "Без жанра";

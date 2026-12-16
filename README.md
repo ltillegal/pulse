@@ -10,9 +10,11 @@ control it from the lock screen, collect playlists. Seven colour themes ported f
 - **Library** — songs, albums (grouped by artist), artists and smart lists (recently added,
   recently played, most played, long tracks), search, embedded artwork.
 - **Player** — play/pause, next/previous, scrubbing, queue, background playback, lock screen
-  and headphone controls.
-- **Audio extras** — FFT visualizer (tap the cover or the Visualizer button), 5-band equalizer
-  with presets, ReplayGain (FLAC/MP3 tags, attenuation only) and crossfade fades.
+  and headphone controls. The now-playing panel is a smooth spectrum wave; the album sleeve
+  stays in the library and the mini player.
+- **Audio extras** — genre label (read from tags; FLAC/MP3/MP4/ALAC metadata) with the
+  LudensScope genre reference corridor drawn behind the wave, 5-band equalizer with presets,
+  ReplayGain (FLAC/MP3 tags, attenuation only) and crossfade fades.
 - **Playlists** — create, add from the library, drag to reorder, remove tracks.
 - **Track deletion** — from the context menu with confirmation; shared CUE files are kept.
 - **Themes** — Blue, Dark, Light, Magenta, Green, Red, Orange (same palettes as LudensScope).
@@ -71,7 +73,9 @@ cd android && ./gradlew assembleDebug     # app/build/outputs/apk/debug/app-debu
 
 iOS imports files, while Android scans the library in place. Android additionally has
 folder/genre/year categories, sorting, m3u import and in-app updates; both platforms have the
-FFT visualizer, equalizer, ReplayGain and crossfade.
+wave visualizer, equalizer, ReplayGain and crossfade. The Android scanner also fills missing
+genres from the file tags (Huawei MediaStore hides the genre column), so a rescan populates
+the Genres category and the player label.
 
 Wireless ADB (USB cable needed once, until the phone reboots):
 
