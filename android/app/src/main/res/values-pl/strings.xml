@@ -96,6 +96,7 @@
     <string name="eq_unavailable">Korektor nie jest dostępny na tym urządzeniu</string>
     <string name="eq_reset">Zresetuj</string>
     <string name="close">Zamknij</string>
+    <string name="sleeve_on_track">Okładka na utworze</string>
     <string name="replaygain">ReplayGain</string>
     <string name="replaygain_hint">Wyrównuje ciche i głośne ścieżki za pomocą tagów ReplayGain.</string>
     <string name="crossfade">Przejście</string>

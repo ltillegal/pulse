@@ -96,6 +96,7 @@
     <string name="eq_unavailable">均衡器在此设备上不可用</string>
     <string name="eq_reset">重置</string>
     <string name="close">关闭</string>
+    <string name="sleeve_on_track">曲目封面</string>
     <string name="replaygain">ReplayGain</string>
     <string name="replaygain_hint">使用 ReplayGain 标签调节安静和响亮的轨道。</string>
     <string name="crossfade">交叉淡入淡出</string>

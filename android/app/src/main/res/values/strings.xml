@@ -96,6 +96,7 @@
     <string name="eq_unavailable">Equalizer is not available on this device</string>
     <string name="eq_reset">Reset</string>
     <string name="close">Close</string>
+    <string name="sleeve_on_track">Sleeve on track</string>
     <string name="replaygain">ReplayGain</string>
     <string name="replaygain_hint">Levels quiet and loud tracks using ReplayGain tags.</string>
     <string name="crossfade">Crossfade</string>

@@ -96,6 +96,7 @@
     <string name="eq_unavailable">इस डिवाइस पर इक्वलाइज़र उपलब्ध नहीं है</string>
     <string name="eq_reset">रीसेट</string>
     <string name="close">बंद करें</string>
+    <string name="sleeve_on_track">ट्रैक पर कवर</string>
     <string name="replaygain">ReplayGain</string>
     <string name="replaygain_hint">ReplayGain टैग का उपयोग करके शांत और तेज़ ट्रैक को समतल करें।</string>
     <string name="crossfade">क्रॉसफ़ेड</string>

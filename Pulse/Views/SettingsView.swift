@@ -90,6 +90,9 @@ struct SettingsView: View {
                             }
                         }
                     }
+                    Toggle(L10n.t("Sleeve on track"), isOn: $audio.sleeveOnTrack)
+                        .tint(theme.accent)
+                        .accessibilityIdentifier("sleeveOnTrackToggle")
                     NavigationLink {
                         EqualizerView()
                             .navigationTitle(L10n.t("Equalizer"))

@@ -96,6 +96,7 @@
     <string name="eq_unavailable">O equalizador não está disponível neste dispositivo</string>
     <string name="eq_reset">Redefinir</string>
     <string name="close">Fechar</string>
+    <string name="sleeve_on_track">Capa na faixa</string>
     <string name="replaygain">ReplayGain</string>
     <string name="replaygain_hint">Nivela faixas baixas e altas usando tags ReplayGain.</string>
     <string name="crossfade">Crossfade</string>

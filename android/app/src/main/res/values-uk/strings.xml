@@ -96,6 +96,7 @@
     <string name="eq_unavailable">Еквалайзер недоступний на цьому пристрої</string>
     <string name="eq_reset">Скинути</string>
     <string name="close">Закрити</string>
+    <string name="sleeve_on_track">Обкладинка на треку</string>
     <string name="replaygain">ReplayGain</string>
     <string name="replaygain_hint">Вирівнює тихі та гучні треки за допомогою тегів ReplayGain.</string>
     <string name="crossfade">Перехресне затухання</string>

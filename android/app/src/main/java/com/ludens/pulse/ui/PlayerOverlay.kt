@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -65,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.SubcomposeAsyncImage
+import com.ludens.pulse.PulseApplication
 import com.ludens.pulse.R
 import com.ludens.pulse.playback.PlaybackViewModel
 import com.ludens.pulse.ui.theme.Palette
@@ -81,6 +83,7 @@ fun PlayerOverlay(
 ) {
     var showEqualizer by remember { mutableStateOf(false) }
     val track = player.current
+    val app = LocalContext.current.applicationContext as PulseApplication
 
     Box(
         Modifier
@@ -130,6 +133,19 @@ fun PlayerOverlay(
                         .clip(RoundedCornerShape(22.dp))
                         .background(palette.panel.copy(alpha = 0.55f))
                 ) {
+                    // Optional semi-transparent sleeve behind the wave. Without
+                    // artwork the wave is shown on its own.
+                    if (app.settings.sleeveOnTrack) {
+                        track?.artworkUri?.let { uri ->
+                            SubcomposeAsyncImage(
+                                model = uri,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                alpha = 0.30f,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
                     SpectrumWave(
                         palette = palette,
                         genre = track?.genre.orEmpty(),

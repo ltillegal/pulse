@@ -96,6 +96,7 @@
     <string name="eq_unavailable">El ecualizador no está disponible en este dispositivo</string>
     <string name="eq_reset">Restablecer</string>
     <string name="close">Cerrar</string>
+    <string name="sleeve_on_track">Portada en la pista</string>
     <string name="replaygain">ReplayGain</string>
     <string name="replaygain_hint">Nivela pistas silenciosas y ruidosas usando etiquetas ReplayGain.</string>
     <string name="crossfade">Crossfade</string>

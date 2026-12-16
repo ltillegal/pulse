@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct PlayerView: View {
     @EnvironmentObject private var player: PlayerEngine
@@ -38,6 +39,17 @@ struct PlayerView: View {
                 ZStack(alignment: .topLeading) {
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .fill(theme.panel.opacity(0.6))
+                    // Optional semi-transparent sleeve behind the wave. Without
+                    // artwork the wave is shown on its own.
+                    if audio.sleeveOnTrack, let data = player.current?.artwork, let image = UIImage(data: data) {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .opacity(0.30)
+                            .clipped()
+                            .allowsHitTesting(false)
+                    }
                     SpectrumWaveView(store: spectrum, color: theme.accent, accent2: theme.accent2, profileIndex: genreProfile)
                         .padding(.horizontal, 16)
                         .padding(.top, 54)

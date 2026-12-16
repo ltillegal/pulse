@@ -10,8 +10,9 @@ control it from the lock screen, collect playlists. Seven colour themes ported f
 - **Library** — songs, albums (grouped by artist), artists and smart lists (recently added,
   recently played, most played, long tracks), search, embedded artwork.
 - **Player** — play/pause, next/previous, scrubbing, queue, background playback, lock screen
-  and headphone controls. The now-playing panel is a smooth spectrum wave; the album sleeve
-  stays in the library and the mini player.
+  and headphone controls. The now-playing panel is a smooth spectrum wave; **Sleeve on track**
+  (default on) shows the album cover as a semi-transparent layer behind the wave, and without
+  artwork the wave is shown on its own. The sleeve also stays in the library and mini player.
 - **Audio extras** — genre label (read from tags; FLAC/MP3/MP4/ALAC metadata) with the
   static LudensScope genre reference corridor drawn behind the wave, 5-band equalizer with presets,
   ReplayGain (FLAC/MP3 tags, attenuation only) and crossfade fades.
