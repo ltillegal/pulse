@@ -15,6 +15,14 @@ struct TestLocale {
                                     tabTitles: ["Библиотека", "Плейлисты", "Настройки"],
                                     libraryHeading: "Библиотека",
                                     visualizerTitle: "Визуализатор")
+    static let spanish = TestLocale(language: "es", localeIdentifier: "es_ES",
+                                    tabTitles: ["Biblioteca", "Listas", "Configuración"],
+                                    libraryHeading: "Biblioteca",
+                                    visualizerTitle: "Visualizador")
+    static let chinese = TestLocale(language: "zh-Hans", localeIdentifier: "zh_CN",
+                                    tabTitles: ["音乐库", "播放列表", "设置"],
+                                    libraryHeading: "音乐库",
+                                    visualizerTitle: "可视化")
 }
 
 class PulseUITests: XCTestCase {
@@ -160,4 +168,12 @@ class PulseUITests: XCTestCase {
 
 final class PulseUITestsRussian: PulseUITests {
     override var l10n: TestLocale { .russian }
+}
+
+final class PulseUITestsSpanish: PulseUITests {
+    override var l10n: TestLocale { .spanish }
+}
+
+final class PulseUITestsChinese: PulseUITests {
+    override var l10n: TestLocale { .chinese }
 }

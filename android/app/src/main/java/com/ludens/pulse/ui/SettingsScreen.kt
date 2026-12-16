@@ -52,7 +52,7 @@ import java.util.Locale
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 
-private val languageOptions = listOf("system", "en", "ru", "fa")
+private val languageOptions = listOf("system", "en", "ru", "fa", "es", "pt", "zh", "pl", "uk", "hi")
 
 @Composable
 fun SettingsScreen() {
@@ -118,7 +118,14 @@ fun SettingsScreen() {
                 "system" -> stringResource(R.string.system)
                 "en" -> "English"
                 "ru" -> "Русский"
-                else -> "فارسی"
+                "fa" -> "فارسی"
+                "es" -> "Español"
+                "pt" -> "Português"
+                "zh" -> "中文"
+                "pl" -> "Polski"
+                "uk" -> "Українська"
+                "hi" -> "हिन्दी"
+                else -> tag
             }
             Row(
                 modifier = Modifier

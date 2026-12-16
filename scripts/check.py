@@ -111,7 +111,7 @@ def parse_strings(path: pathlib.Path) -> dict[str, str]:
 
 
 def check_localization() -> None:
-    languages = ["en", "ru", "fa"]
+    languages = ["en", "ru", "fa", "es", "pt", "zh-Hans", "pl", "uk", "hi"]
     paths = {lang: ROOT / f"Pulse/{lang}.lproj/Localizable.strings" for lang in languages}
     missing = [lang for lang, path in paths.items() if not path.exists()]
     if missing:
@@ -160,7 +160,7 @@ def check_localization() -> None:
         elif literal not in en:
             fail(f"missing key for code string {literal!r}")
 
-    ok.append(f"localization: {len(en)} keys, en/ru/fa in sync, {len(used)} code strings covered")
+    ok.append(f"localization: {len(en)} keys, all languages in sync, {len(used)} code strings covered")
 
 
 def check_project_references() -> None:

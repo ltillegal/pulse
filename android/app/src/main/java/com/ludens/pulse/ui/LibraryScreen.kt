@@ -117,7 +117,14 @@ fun LibraryScreen(player: PlaybackViewModel) {
         if (!hasPermission() || scanning) return
         scope.launch {
             scanning = true
-            val count = runCatching { app.scanner.scan() }.getOrElse { error ->
+            val count = try {
+                app.scanner.scan()
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                // The screen left the composition (for example on a language switch):
+                // it is not a scan failure and the next composition retries if needed.
+                scanning = false
+                throw cancel
+            } catch (error: Exception) {
                 scanning = false
                 val detail = error.message?.let { ": $it" } ?: ""
                 Toast.makeText(context, context.getString(R.string.scan_failed) + detail, Toast.LENGTH_LONG).show()
@@ -156,7 +163,9 @@ fun LibraryScreen(player: PlaybackViewModel) {
     }
 
     LaunchedEffect(Unit) {
-        if (tracks.isEmpty() && hasPermission()) scan()
+        // Check the database directly: the collected flow starts empty on every
+        // recreation and must not trigger a scan burst while it is loading.
+        if (hasPermission() && app.database.dao().tracksOnce().isEmpty()) scan()
     }
 
     when {

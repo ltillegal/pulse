@@ -16,7 +16,7 @@ control it from the lock screen, collect playlists. Seven colour themes ported f
 - **Playlists** — create, add from the library, drag to reorder, remove tracks.
 - **Track deletion** — from the context menu with confirmation; shared CUE files are kept.
 - **Themes** — Blue, Dark, Light, Magenta, Green, Red, Orange (same palettes as LudensScope).
-- **Languages** — English, Russian and Persian (RTL), switchable in Settings.
+- **Languages** — English, Russian, Persian (RTL), Spanish, Portuguese, Chinese, Polish, Ukrainian and Hindi, switchable in Settings.
 
 ## Requirements
 
@@ -52,7 +52,7 @@ Pulse/
 
 The same app lives in [`android/`](android) — Kotlin + Jetpack Compose + Media3, same features:
 import, library with albums, queue, background playback with lock screen controls, playlists,
-seven themes, English/Russian/Persian.
+seven themes, English/Russian/Persian/Spanish/Portuguese/Chinese/Polish/Ukrainian/Hindi.
 
 ```bash
 export ANDROID_HOME=/path/to/Android/Sdk

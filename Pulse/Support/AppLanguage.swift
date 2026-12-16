@@ -5,6 +5,12 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     case english = "en"
     case russian = "ru"
     case persian = "fa"
+    case spanish = "es"
+    case portuguese = "pt"
+    case chinese = "zh-Hans"
+    case polish = "pl"
+    case ukrainian = "uk"
+    case hindi = "hi"
 
     var id: String { rawValue }
 
@@ -14,6 +20,12 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         case "ru": return "Русский"
         case "en": return "English"
         case "fa": return "فارسی"
+        case "es": return "Español"
+        case "pt": return "Português"
+        case "zh-Hans", "zh", "zh-CN": return "中文"
+        case "pl": return "Polski"
+        case "uk": return "Українська"
+        case "hi": return "हिन्दी"
         default: return L10n.effectiveCode
         }
     }
@@ -28,6 +40,18 @@ enum AppLanguage: String, CaseIterable, Identifiable {
             return "Русский"
         case .persian:
             return "فارسی"
+        case .spanish:
+            return "Español"
+        case .portuguese:
+            return "Português"
+        case .chinese:
+            return "中文"
+        case .polish:
+            return "Polski"
+        case .ukrainian:
+            return "Українська"
+        case .hindi:
+            return "हिन्दी"
         }
     }
 }
