@@ -5,11 +5,14 @@ control it from the lock screen, collect playlists. Seven colour themes ported f
 
 ## Features
 
-- **Import** — Files, AirDrop or Share; files are copied into the app.
-- **Library** — songs and albums, search, embedded artwork, duration.
-- **Player** — play/pause, next/previous, scrubbing, queue with "up next".
-- **Background** — keeps playing with the screen off; lock screen and headphone controls.
-- **Playlists** — create, add from the library, reorder-free simple lists.
+- **Import** — Files, AirDrop or Share; files are copied into the app. CUE sheets split one
+  audio file into tracks.
+- **Library** — songs, albums (grouped by artist), artists and smart lists (recently added,
+  recently played, most played, long tracks), search, embedded artwork.
+- **Player** — play/pause, next/previous, scrubbing, queue, background playback, lock screen
+  and headphone controls.
+- **Playlists** — create, add from the library, drag to reorder, remove tracks.
+- **Track deletion** — from the context menu with confirmation; shared CUE files are kept.
 - **Themes** — Blue, Dark, Light, Magenta, Green, Red, Orange (same palettes as LudensScope).
 - **Languages** — English, Russian and Persian (RTL), switchable in Settings.
 
@@ -54,7 +57,9 @@ export ANDROID_HOME=/path/to/Android/Sdk
 cd android && ./gradlew assembleDebug     # app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Android is a secondary target: iOS gets new features first.
+iOS imports files, while Android scans the library in place. Android additionally has an
+FFT visualizer, an equalizer, ReplayGain, crossfade, folder/genre/year categories, sorting,
+m3u import and in-app updates; iOS has none of those yet.
 
 Wireless ADB (USB cable needed once, until the phone reboots):
 
@@ -131,8 +136,9 @@ public [pulse-builds](https://github.com/ltillegal/pulse-builds) repository; the
 
 ## Tests
 
-`PulseUITests` covers tabs, empty states, playlist creation, theme selection and the in-app
-language switch. Run locally:
+`PulseTests` covers CUE parsing, track identity and CUE window durations; `PulseUITests`
+covers tabs, empty states, playlist creation, legacy playlist migration, theme selection and
+the in-app language switch. Run locally:
 
 ```bash
 xcodebuild test -project Pulse.xcodeproj -scheme Pulse \
