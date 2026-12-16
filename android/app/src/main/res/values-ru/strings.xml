@@ -112,6 +112,8 @@
     <string name="sort_name">Название</string>
     <string name="now_playing">Сейчас играет</string>
     <string name="lookup_genre_online">Искать жанр в сети</string>
+    <string name="support">Поддержка</string>
+    <string name="donate">Поддержать</string>
     <string name="visual">Визуализация</string>
     <string name="curve_inside_sleeve">Кривая в рукаве</string>
     <string name="visualizer">Визуализация</string>

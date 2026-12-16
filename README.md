@@ -29,6 +29,12 @@ the LudensScope palette. Live: <https://ondaplayer.pages.dev/> (Russian at
 `/ru/`). It reads the same `latest.json` for the download buttons (currently
 GitHub assets) and has its own [deploy notes](site/README.md).
 
+## Support
+
+OndaPlayer is free and open source. If it is useful to you, you can support development
+with a PayPal donation: <https://www.paypal.com/donate/?business=0eskimo0%40gmail.com&item_name=OndaPlayer&currency_code=EUR&amount=2>.
+The same link is in the app under Settings → Support and on the website.
+
 ## Requirements
 
 - macOS with Xcode 16+

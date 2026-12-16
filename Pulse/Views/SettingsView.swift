@@ -13,6 +13,8 @@ struct SettingsView: View {
 
     private var theme: Palette { themeStore.theme.palette }
 
+    private let donateURLString = "https://www.paypal.com/donate/?business=0eskimo0%40gmail.com&item_name=OndaPlayer&currency_code=EUR&amount=2"
+
     var body: some View {
         NavigationStack {
             List {
@@ -148,6 +150,19 @@ struct SettingsView: View {
                 } footer: {
                     Text(L10n.t("Download the new version in Safari, then install it with AltStore, LiveContainer or Files."))
                         .foregroundStyle(theme.textDim)
+                }
+                .listRowBackground(theme.panel.opacity(0.35))
+
+                Section {
+                    Button {
+                        if let url = URL(string: donateURLString) { openURL(url) }
+                    } label: {
+                        Label(L10n.t("Donate"), systemImage: "heart.fill")
+                    }
+                    .tint(theme.accent)
+                    .accessibilityIdentifier("donateButton")
+                } header: {
+                    Text(L10n.t("Support"))
                 }
                 .listRowBackground(theme.panel.opacity(0.35))
 

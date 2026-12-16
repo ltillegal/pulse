@@ -157,6 +157,15 @@ class PulseUITests: XCTestCase {
         XCTAssertTrue(check.waitForExistence(timeout: 5) || update.exists, "updates section is missing")
     }
 
+    func testDonateLinkExists() throws {
+        XCTAssertTrue(app.navigationBars[l10n.libraryHeading].waitForExistence(timeout: 20))
+        app.tabBars.buttons.element(boundBy: 2).tap()
+
+        let donate = app.buttons["donateButton"]
+        for _ in 0..<12 where !donate.exists { app.swipeUp() }
+        XCTAssertTrue(donate.exists, "donate link is missing")
+    }
+
     func testThemesAreSelectable() throws {
         XCTAssertTrue(app.navigationBars[l10n.libraryHeading].waitForExistence(timeout: 20))
         app.tabBars.buttons.element(boundBy: 2).tap()

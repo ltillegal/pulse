@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Button
@@ -39,6 +40,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import com.ludens.pulse.PulseApplication
 import com.ludens.pulse.R
@@ -51,6 +54,9 @@ import java.util.Locale
 
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+
+private const val DONATE_URL =
+    "https://www.paypal.com/donate/?business=0eskimo0%40gmail.com&item_name=OndaPlayer&currency_code=EUR&amount=2"
 
 private val languageOptions = listOf("system", "en", "ru", "fa", "es", "pt", "zh", "pl", "uk", "hi")
 
@@ -386,6 +392,35 @@ fun SettingsScreen() {
             }
         }
 
+        item {
+            SectionTitle(stringResource(R.string.support), palette.textDim)
+        }
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DONATE_URL)))
+                        }
+                    }
+                    .padding(vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Filled.Favorite,
+                    contentDescription = null,
+                    tint = palette.accent2,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.donate),
+                    color = palette.accent,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
         item {
             SectionTitle(stringResource(R.string.about), palette.textDim)
         }

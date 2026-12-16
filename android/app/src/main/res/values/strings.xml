@@ -112,6 +112,8 @@
     <string name="sort_name">Name</string>
     <string name="now_playing">Now playing</string>
     <string name="lookup_genre_online">Look up genre online</string>
+    <string name="support">Support</string>
+    <string name="donate">Donate</string>
     <string name="visual">Visual</string>
     <string name="curve_inside_sleeve">Curve inside sleeve</string>
     <string name="visualizer">Visualizer</string>

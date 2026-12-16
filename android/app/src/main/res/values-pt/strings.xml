@@ -112,6 +112,8 @@
     <string name="sort_name">Nome</string>
     <string name="now_playing">Reproduzindo agora</string>
     <string name="lookup_genre_online">Buscar gênero na internet</string>
+    <string name="support">Apoio</string>
+    <string name="donate">Doar</string>
     <string name="visual">Visual</string>
     <string name="curve_inside_sleeve">Curva dentro da capa</string>
     <string name="visualizer">Visualização</string>
