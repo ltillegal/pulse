@@ -1,6 +1,6 @@
-# Pulse — music player
+# OndaPlayer — music player
 
-A simple Poweramp-style player: import audio files, browse the library, play with a queue,
+A fast offline music player: import audio files, browse the library, play with a queue,
 control it from the lock screen, collect playlists. Seven colour themes ported from LudensScope.
 
 ## Features
@@ -34,7 +34,9 @@ open Pulse.xcodeproj          # then pick your iPhone and press Cmd+R
 ./scripts/build.sh ipa        # unsigned .ipa for AltStore
 ```
 
-Bundle ID `com.ludens.pulse` can be changed in the target settings.
+Bundle ID `com.ludens.pulse`, the project/scheme name `Pulse` and the update repository
+`pulse-builds` keep their original names so existing installs keep updating; the app itself
+is displayed as **OndaPlayer**.
 
 ## Structure
 
@@ -160,7 +162,7 @@ xcodebuild test -project Pulse.xcodeproj -scheme Pulse \
 
 ## License
 
-Pulse is free software: you can redistribute it and/or modify it under the terms of the
+OndaPlayer is free software: you can redistribute it and/or modify it under the terms of the
 GNU General Public License as published by the Free Software Foundation, either version 3 of
 the License, or (at your option) any later version. See the [LICENSE](LICENSE) file.
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Pulse</string>
+    <string name="app_name">OndaPlayer</string>
     <string name="library">媒体库</string>
     <string name="playlists">播放列表</string>
     <string name="settings">设置</string>
@@ -44,7 +44,7 @@
     <string name="update_button">更新</string>
     <string name="downloading">正在下载更新...</string>
     <string name="update_failed">更新检查失败</string>
-    <string name="install_permission">允许 Pulse 安装更新</string>
+    <string name="install_permission">允许 OndaPlayer 安装更新</string>
     <string name="download_failed">下载失败</string>
     <string name="artists">艺术家</string>
     <string name="folders">文件夹</string>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Pulse</string>
+    <string name="app_name">OndaPlayer</string>
     <string name="library">लाइब्रेरी</string>
     <string name="playlists">प्लेलिस्ट</string>
     <string name="settings">सेटिंग्स</string>
@@ -44,7 +44,7 @@
     <string name="update_button">अद्यतन करें</string>
     <string name="downloading">अपडेट डाउनलोड हो रहा है...</string>
     <string name="update_failed">अद्यतन जांच विफल रही</string>
-    <string name="install_permission">Pulse को अपडेट इंस्टॉल करने की अनुमति दें</string>
+    <string name="install_permission">OndaPlayer को अपडेट इंस्टॉल करने की अनुमति दें</string>
     <string name="download_failed">डाउनलोड विफल रहा</string>
     <string name="artists">कलाकार</string>
     <string name="folders">फ़ोल्डर्स</string>

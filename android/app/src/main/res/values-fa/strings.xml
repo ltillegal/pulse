@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Pulse</string>
+    <string name="app_name">OndaPlayer</string>
     <string name="library">کتابخانه</string>
     <string name="playlists">پخش‌لیست‌ها</string>
     <string name="settings">تنظیمات</string>
@@ -64,7 +64,7 @@
     <string name="update_button">به‌روزرسانی</string>
     <string name="downloading">در حال دانلود به‌روزرسانی…</string>
     <string name="update_failed">بررسی به‌روزرسانی ناموفق بود</string>
-    <string name="install_permission">به Pulse اجازهٔ نصب به‌روزرسانی بدهید</string>
+    <string name="install_permission">به OndaPlayer اجازهٔ نصب به‌روزرسانی بدهید</string>
     <string name="download_failed">دانلود ناموفق بود</string>
     <string name="tag_encoding">کدگذاری برچسب‌ها</string>
     <string name="encoding_auto">خودکار</string>

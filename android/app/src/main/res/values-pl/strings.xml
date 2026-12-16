@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Pulse</string>
+    <string name="app_name">OndaPlayer</string>
     <string name="library">Biblioteka</string>
     <string name="playlists">Playlisty</string>
     <string name="settings">Ustawienia</string>
@@ -44,7 +44,7 @@
     <string name="update_button">Aktualizuj</string>
     <string name="downloading">Pobieram aktualizację…</string>
     <string name="update_failed">Sprawdzanie aktualizacji nie powiodło się</string>
-    <string name="install_permission">Zezwól Pulse na instalowanie aktualizacji</string>
+    <string name="install_permission">Zezwól OndaPlayer na instalowanie aktualizacji</string>
     <string name="download_failed">Pobieranie nie powiodło się</string>
     <string name="artists">Wykonawcy</string>
     <string name="folders">Foldery</string>

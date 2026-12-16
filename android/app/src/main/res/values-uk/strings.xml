@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Pulse</string>
+    <string name="app_name">OndaPlayer</string>
     <string name="library">Бібліотека</string>
     <string name="playlists">Плейлисти</string>
     <string name="settings">Налаштування</string>
@@ -44,7 +44,7 @@
     <string name="update_button">Оновити</string>
     <string name="downloading">Завантаження оновлення…</string>
     <string name="update_failed">Не вдалося перевірити оновлення</string>
-    <string name="install_permission">Дозвольте Pulse встановлювати оновлення</string>
+    <string name="install_permission">Дозвольте OndaPlayer встановлювати оновлення</string>
     <string name="download_failed">Помилка завантаження</string>
     <string name="artists">Виконавці</string>
     <string name="folders">Теки</string>
