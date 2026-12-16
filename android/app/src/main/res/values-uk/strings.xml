@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">OndaPlayer</string>
     <string name="library">Бібліотека</string>
+    <string name="player">Плеєр</string>
     <string name="playlists">Плейлисти</string>
     <string name="settings">Налаштування</string>
     <string name="songs">Пісні</string>

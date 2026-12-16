@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">OndaPlayer</string>
     <string name="library">Biblioteka</string>
+    <string name="player">Odtwarzacz</string>
     <string name="playlists">Playlisty</string>
     <string name="settings">Ustawienia</string>
     <string name="songs">Utwory</string>

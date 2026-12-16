@@ -38,6 +38,7 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $tab) {
             LibraryView()
+                .miniPlayerInset(onOpen: { showingPlayer = true })
                 .tag(0)
                 .tabItem {
                     Label {
@@ -48,6 +49,7 @@ struct RootView: View {
                 }
 
             PlaylistsView()
+                .miniPlayerInset(onOpen: { showingPlayer = true })
                 .tag(1)
                 .tabItem {
                     Label {
@@ -57,8 +59,19 @@ struct RootView: View {
                     }
                 }
 
-            SettingsView()
+            PlayerTabScreen()
                 .tag(2)
+                .tabItem {
+                    Label {
+                        Text(L10n.t("Player"))
+                    } icon: {
+                        Image(systemName: "play.circle")
+                    }
+                }
+
+            SettingsView()
+                .miniPlayerInset(onOpen: { showingPlayer = true })
+                .tag(3)
                 .tabItem {
                     Label {
                         Text(L10n.t("Settings"))
@@ -74,11 +87,6 @@ struct RootView: View {
             track.playCount += 1
             track.lastPlayedAt = .now
             try? context.save()
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if player.current != nil {
-                MiniPlayer(onOpen: { showingPlayer = true })
-            }
         }
         .sheet(isPresented: $showingPlayer) {
             PlayerView()
@@ -103,5 +111,59 @@ struct RootView: View {
             return notes + "\n\n" + hint
         }
         return hint
+    }
+}
+
+/// Content of the Player tab: the Now Playing view when a track exists, or a
+/// short empty state otherwise. The mini player is hidden on this tab.
+private struct PlayerTabScreen: View {
+    @EnvironmentObject private var player: PlayerEngine
+    @EnvironmentObject private var themeStore: ThemeStore
+
+    private var theme: Palette { themeStore.theme.palette }
+
+    var body: some View {
+        if player.current == nil {
+            ZStack {
+                LinearGradient(colors: [theme.bg, theme.bgBottom], startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
+                VStack(spacing: 12) {
+                    Image(systemName: "play.circle")
+                        .font(.system(size: 64))
+                        .foregroundStyle(theme.textDim)
+                    Text(L10n.t("Nothing playing"))
+                        .font(.headline)
+                        .foregroundStyle(theme.text)
+                    Text(L10n.t("Pick a track in the Library."))
+                        .font(.subheadline)
+                        .foregroundStyle(theme.textDim)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(.horizontal, 32)
+            }
+        } else {
+            PlayerView(embeddedInTab: true)
+        }
+    }
+}
+
+/// Places the mini player above the tab bar of the tab it is applied to, so
+/// the tab bar itself stays tappable.
+private struct MiniPlayerInset: ViewModifier {
+    @EnvironmentObject private var player: PlayerEngine
+    let onOpen: () -> Void
+
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) {
+            if player.current != nil {
+                MiniPlayer(onOpen: onOpen)
+            }
+        }
+    }
+}
+
+private extension View {
+    func miniPlayerInset(onOpen: @escaping () -> Void) -> some View {
+        modifier(MiniPlayerInset(onOpen: onOpen))
     }
 }

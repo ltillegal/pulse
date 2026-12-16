@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -117,7 +118,9 @@ fun PulseRoot() {
                                 selectedTextColor = palette.accent,
                                 indicatorColor = palette.panelLine,
                                 unselectedIconColor = palette.textDim,
-                                unselectedTextColor = palette.textDim
+                                unselectedTextColor = palette.textDim,
+                                disabledIconColor = palette.textDim.copy(alpha = 0.4f),
+                                disabledTextColor = palette.textDim.copy(alpha = 0.4f)
                             )
                             NavigationBarItem(
                                 selected = tab == 0,
@@ -131,6 +134,14 @@ fun PulseRoot() {
                                 onClick = { tab = 1 },
                                 icon = { Icon(Icons.Filled.PlaylistPlay, contentDescription = null) },
                                 label = { Text(stringResource(R.string.playlists)) },
+                                colors = itemColors
+                            )
+                            NavigationBarItem(
+                                selected = showPlayer,
+                                onClick = { if (player.hasTrack) showPlayer = true },
+                                enabled = player.hasTrack,
+                                icon = { Icon(Icons.Filled.PlayCircle, contentDescription = null) },
+                                label = { Text(stringResource(R.string.player)) },
                                 colors = itemColors
                             )
                             NavigationBarItem(

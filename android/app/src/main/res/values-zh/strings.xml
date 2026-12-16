@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">OndaPlayer</string>
     <string name="library">媒体库</string>
+    <string name="player">播放器</string>
     <string name="playlists">播放列表</string>
     <string name="settings">设置</string>
     <string name="songs">歌曲</string>

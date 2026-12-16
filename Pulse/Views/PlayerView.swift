@@ -8,6 +8,7 @@ struct PlayerView: View {
     @EnvironmentObject private var spectrum: SpectrumStore
     @Environment(\.dismiss) private var dismiss
 
+    var embeddedInTab: Bool = false
     @State private var scrub: Double?
     @State private var showEqualizer = false
 
@@ -33,10 +34,12 @@ struct PlayerView: View {
                 .ignoresSafeArea()
 
             VStack(spacing: 18) {
-                Capsule()
-                    .fill(theme.textDim.opacity(0.4))
-                    .frame(width: 36, height: 5)
-                    .padding(.top, 8)
+                if !embeddedInTab {
+                    Capsule()
+                        .fill(theme.textDim.opacity(0.4))
+                        .frame(width: 36, height: 5)
+                        .padding(.top, 8)
+                }
 
                 ZStack(alignment: .topLeading) {
                     RoundedRectangle(cornerRadius: 16, style: .continuous)

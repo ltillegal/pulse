@@ -8,19 +8,19 @@ struct TestLocale {
     let unknownGenre: String
 
     static let english = TestLocale(language: "en", localeIdentifier: "en_US",
-                                    tabTitles: ["Library", "Playlists", "Settings"],
+                                    tabTitles: ["Library", "Playlists", "Player", "Settings"],
                                     libraryHeading: "Library",
                                     unknownGenre: "Unknown genre")
     static let russian = TestLocale(language: "ru", localeIdentifier: "ru_RU",
-                                    tabTitles: ["Библиотека", "Плейлисты", "Настройки"],
+                                    tabTitles: ["Библиотека", "Плейлисты", "Плеер", "Настройки"],
                                     libraryHeading: "Библиотека",
                                     unknownGenre: "Без жанра")
     static let spanish = TestLocale(language: "es", localeIdentifier: "es_ES",
-                                    tabTitles: ["Biblioteca", "Listas", "Ajustes"],
+                                    tabTitles: ["Biblioteca", "Listas", "Reproductor", "Ajustes"],
                                     libraryHeading: "Biblioteca",
                                     unknownGenre: "Género desconocido")
     static let chinese = TestLocale(language: "zh-Hans", localeIdentifier: "zh_CN",
-                                    tabTitles: ["媒体库", "播放列表", "设置"],
+                                    tabTitles: ["媒体库", "播放列表", "播放器", "设置"],
                                     libraryHeading: "媒体库",
                                     unknownGenre: "未知类型")
 }
@@ -44,7 +44,7 @@ class PulseUITests: XCTestCase {
 
     func testTabsExist() throws {
         XCTAssertTrue(app.navigationBars[l10n.libraryHeading].waitForExistence(timeout: 20))
-        XCTAssertEqual(app.tabBars.buttons.count, 3)
+        XCTAssertEqual(app.tabBars.buttons.count, 4)
         for (index, title) in l10n.tabTitles.enumerated() {
             XCTAssertEqual(app.tabBars.buttons.element(boundBy: index).label, title)
         }
@@ -88,6 +88,42 @@ class PulseUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Road trip"].waitForExistence(timeout: 10))
     }
 
+    func testPlayerTabOpens() throws {
+        app.terminate()
+        app.launchArguments += ["-seed-cue"]
+        app.launch()
+
+        XCTAssertTrue(app.navigationBars[l10n.libraryHeading].waitForExistence(timeout: 20))
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 3) {
+            search.tap()
+            _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
+        }
+        search.typeText("Part")
+
+        let track = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Part One")).firstMatch
+        XCTAssertTrue(track.waitForExistence(timeout: 20), "seeded track did not appear")
+        track.tap()
+
+        // The search keyboard can cover the tab bar; submit/dismiss it before
+        // reaching for the Player tab.
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.waitForExistence(timeout: 1) {
+            for title in ["Search", "Done", "Return"] where keyboard.buttons[title].exists {
+                keyboard.buttons[title].tap()
+                break
+            }
+        }
+
+        let playerTab = app.tabBars.buttons.element(boundBy: 2)
+        XCTAssertTrue(playerTab.waitForExistence(timeout: 10))
+        playerTab.tap()
+        XCTAssertTrue(app.staticTexts["playerElapsed"].waitForExistence(timeout: 10),
+                      "Player tab should show the now playing screen")
+    }
+
     func testPlaybackStarts() throws {
         app.terminate()
         app.launchArguments += ["-seed-cue"]
@@ -124,7 +160,7 @@ class PulseUITests: XCTestCase {
 
     func testAudioSettingsScreens() throws {
         XCTAssertTrue(app.navigationBars[l10n.libraryHeading].waitForExistence(timeout: 20))
-        app.tabBars.buttons.element(boundBy: 2).tap()
+        app.tabBars.buttons.element(boundBy: 3).tap()
 
         let replayGain = app.switches["replayGainToggle"]
         for _ in 0..<8 where !replayGain.exists { app.swipeUp() }
@@ -149,7 +185,7 @@ class PulseUITests: XCTestCase {
 
     func testUpdatesSection() throws {
         XCTAssertTrue(app.navigationBars[l10n.libraryHeading].waitForExistence(timeout: 20))
-        app.tabBars.buttons.element(boundBy: 2).tap()
+        app.tabBars.buttons.element(boundBy: 3).tap()
 
         let check = app.buttons["checkUpdatesButton"]
         let update = app.buttons["updateButton"]
@@ -159,7 +195,7 @@ class PulseUITests: XCTestCase {
 
     func testDonateLinkExists() throws {
         XCTAssertTrue(app.navigationBars[l10n.libraryHeading].waitForExistence(timeout: 20))
-        app.tabBars.buttons.element(boundBy: 2).tap()
+        app.tabBars.buttons.element(boundBy: 3).tap()
 
         let donate = app.buttons["donateButton"]
         for _ in 0..<12 where !donate.exists { app.swipeUp() }
@@ -168,7 +204,7 @@ class PulseUITests: XCTestCase {
 
     func testThemesAreSelectable() throws {
         XCTAssertTrue(app.navigationBars[l10n.libraryHeading].waitForExistence(timeout: 20))
-        app.tabBars.buttons.element(boundBy: 2).tap()
+        app.tabBars.buttons.element(boundBy: 3).tap()
         // Make sure the settings list is at the top before looking for the theme grid.
         for _ in 0..<2 { app.swipeDown() }
 
@@ -184,7 +220,7 @@ class PulseUITests: XCTestCase {
 
     func testLanguageCanBeSwitched() throws {
         XCTAssertTrue(app.navigationBars[l10n.libraryHeading].waitForExistence(timeout: 20))
-        app.tabBars.buttons.element(boundBy: 2).tap()
+        app.tabBars.buttons.element(boundBy: 3).tap()
 
         let russian = app.buttons["languageRow-ru"]
         var attempt = 0

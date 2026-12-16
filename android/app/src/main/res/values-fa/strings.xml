@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">OndaPlayer</string>
     <string name="library">کتابخانه</string>
+    <string name="player">پخش‌کننده</string>
     <string name="playlists">پخش‌لیست‌ها</string>
     <string name="settings">تنظیمات</string>
     <string name="songs">آهنگ‌ها</string>
