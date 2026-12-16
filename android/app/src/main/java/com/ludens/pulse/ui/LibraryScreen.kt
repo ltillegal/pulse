@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -166,6 +167,10 @@ fun LibraryScreen(player: PlaybackViewModel) {
         // Check the database directly: the collected flow starts empty on every
         // recreation and must not trigger a scan burst while it is loading.
         if (hasPermission() && app.database.dao().tracksOnce().isEmpty()) scan()
+    }
+
+    BackHandler(enabled = route != ROUTE_HOME) {
+        route = ROUTE_HOME
     }
 
     when {

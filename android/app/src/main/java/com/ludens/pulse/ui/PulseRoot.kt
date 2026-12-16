@@ -1,5 +1,6 @@
 package com.ludens.pulse.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,6 +60,16 @@ fun PulseRoot() {
         app.consumeOpenRequest()
         player.playUri(uri, null)
         showPlayer = true
+    }
+
+    // The player and queue are Compose overlays, not separate screens:
+    // make the system back button close them instead of the whole app.
+    BackHandler(enabled = showPlayer) {
+        if (showQueue) {
+            showQueue = false
+        } else {
+            showPlayer = false
+        }
     }
 
 
