@@ -52,12 +52,14 @@ enum Importer {
         var added = 0
         for url in audioDestinations where !referenced.contains(url.lastPathComponent) {
             let info = await metadata(for: url)
+            let gain = ReplayGainReader.read(url)
             let track = Track(fileName: url.lastPathComponent,
                               title: info.title,
                               artist: info.artist,
                               album: info.album,
                               duration: info.duration,
-                              artwork: info.artwork)
+                              artwork: info.artwork,
+                              replayGain: gain == 0 ? nil : gain)
             context.insert(track)
             added += 1
         }
@@ -95,6 +97,7 @@ enum Importer {
             let duration = resolvedDuration(cueTrack: cueTrack, fileDuration: info.duration)
             let end = cueTrack.end > cueTrack.start ? cueTrack.end : 0
 
+            let gain = ReplayGainReader.read(entry.audio)
             let track = Track(fileName: audioName,
                               title: title,
                               artist: artist,
@@ -103,7 +106,8 @@ enum Importer {
                               artwork: info.artwork,
                               cueStart: cueTrack.start,
                               cueEnd: end,
-                              cueFile: entry.cue.lastPathComponent)
+                              cueFile: entry.cue.lastPathComponent,
+                              replayGain: gain == 0 ? nil : gain)
             context.insert(track)
             created += 1
         }

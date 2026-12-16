@@ -2,25 +2,45 @@ import Foundation
 import AVFoundation
 import MediaPlayer
 import UIKit
+import Combine
 
+/// Audio pipeline: player node -> equalizer -> mixer -> output. The mixer tap feeds the
+/// FFT visualizer; ReplayGain and the crossfade fade are applied as node volume.
 @MainActor
-final class PlayerEngine: NSObject, ObservableObject, AVAudioPlayerDelegate {
+final class PlayerEngine: NSObject, ObservableObject {
     @Published private(set) var current: Track?
     @Published private(set) var isPlaying = false
     @Published private(set) var queue: [Track] = []
     @Published private(set) var queueIndex = 0
     @Published private(set) var elapsed: Double = 0
 
-    private var player: AVAudioPlayer?
+    let settings: AudioSettings
+    let spectrum: SpectrumStore
+
+    private let engine = AVAudioEngine()
+    private let playerNode = AVAudioPlayerNode()
+    private let equalizer = AVAudioUnitEQ(numberOfBands: AudioSettings.bandFrequencies.count)
+
+    private var file: AVAudioFile?
+    private var fileDuration: Double = 0
     private var timer: Timer?
     private var observers: [NSObjectProtocol] = []
+    private var cancellables = Set<AnyCancellable>()
     private var artworkCache: (data: Data, image: UIImage)?
+    private var playbackGeneration = 0
+    private var positionBase: Double = 0
+    private var playResumedAt: Date?
+    private var tapInstalled = false
 
-    override init() {
+    init(settings: AudioSettings, spectrum: SpectrumStore) {
+        self.settings = settings
+        self.spectrum = spectrum
         super.init()
+        configureGraph()
         configureSession()
         configureRemoteCommands()
         observeAudioSession()
+        observeSettings()
     }
 
     deinit {
@@ -31,14 +51,13 @@ final class PlayerEngine: NSObject, ObservableObject, AVAudioPlayerDelegate {
         if let current, current.isCueTrack {
             let window = current.cueDuration
             if window > 0 { return window }
-            // Unknown stored window: derive it from the real file duration.
-            if let player, player.duration > 0 {
-                let end = current.cueEnd > current.cueStart ? current.cueEnd : player.duration
+            if fileDuration > 0 {
+                let end = current.cueEnd > current.cueStart ? current.cueEnd : fileDuration
                 return max(end - current.cueStart, 0)
             }
             return 0
         }
-        if let player, player.duration > 0 { return player.duration }
+        if fileDuration > 0 { return fileDuration }
         return current?.duration ?? 0
     }
 
@@ -49,6 +68,68 @@ final class PlayerEngine: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     var canGoNext: Bool { queueIndex + 1 < queue.count }
     var canGoPrevious: Bool { queueIndex > 0 || elapsed > 3 }
+
+    // MARK: - Graph
+
+    private func configureGraph() {
+        for (index, frequency) in AudioSettings.bandFrequencies.enumerated() where index < equalizer.bands.count {
+            let band = equalizer.bands[index]
+            band.filterType = .parametric
+            band.frequency = frequency
+            band.bandwidth = 2.0
+            band.gain = 0
+            band.bypass = false
+        }
+        engine.attach(playerNode)
+        engine.attach(equalizer)
+        let format = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 2)!
+        engine.connect(playerNode, to: equalizer, format: format)
+        engine.connect(equalizer, to: engine.mainMixerNode, format: format)
+        engine.prepare()
+        applyEqualizer()
+    }
+
+    private func startEngine(for file: AVAudioFile) throws {
+        engine.stop()
+        playerNode.stop()
+        engine.disconnectNodeOutput(playerNode)
+        engine.disconnectNodeOutput(equalizer)
+        engine.connect(playerNode, to: equalizer, format: file.processingFormat)
+        engine.connect(equalizer, to: engine.mainMixerNode, format: file.processingFormat)
+        engine.prepare()
+        try engine.start()
+        installTapIfNeeded()
+    }
+
+    private func installTapIfNeeded() {
+        guard !tapInstalled else { return }
+        let format = engine.mainMixerNode.outputFormat(forBus: 0)
+        let store = spectrum
+        engine.mainMixerNode.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+            Self.analyze(buffer, into: store)
+        }
+        tapInstalled = true
+    }
+
+    nonisolated private static func analyze(_ buffer: AVAudioPCMBuffer, into store: SpectrumStore) {
+        guard let data = buffer.floatChannelData else { return }
+        let frames = Int(buffer.frameLength)
+        let channels = Int(buffer.format.channelCount)
+        guard frames > 0, channels > 0 else { return }
+        store.configure(sampleRate: buffer.format.sampleRate)
+        var mono = [Float](repeating: 0, count: frames)
+        for channel in 0..<channels {
+            let source = data[channel]
+            for index in 0..<frames {
+                mono[index] += source[index]
+            }
+        }
+        let scale = 1 / Float(channels)
+        for index in 0..<frames {
+            mono[index] *= scale
+        }
+        store.push(samples: mono)
+    }
 
     // MARK: - Playback
 
@@ -64,29 +145,43 @@ final class PlayerEngine: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     func resume() {
-        guard let player else { return }
-        player.play()
+        guard file != nil, !isPlaying else { return }
+        playerNode.play()
         isPlaying = true
+        playResumedAt = Date()
+        applyVolume()
         startTimer()
         updateNowPlaying()
     }
 
     func pause() {
-        player?.pause()
+        guard isPlaying else { return }
+        let position = currentElapsed()
+        playerNode.pause()
+        positionBase = position
+        playResumedAt = nil
+        elapsed = position
         isPlaying = false
         stopTimer()
+        applyVolume()
         updateNowPlaying()
     }
 
     func stop() {
-        player?.stop()
-        player = nil
+        playbackGeneration += 1
+        playerNode.stop()
+        engine.pause()
+        file = nil
+        fileDuration = 0
         isPlaying = false
         stopTimer()
         queue = []
         queueIndex = 0
         current = nil
         elapsed = 0
+        positionBase = 0
+        playResumedAt = nil
+        spectrum.reset()
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         MPNowPlayingInfoCenter.default().playbackState = .stopped
     }
@@ -114,54 +209,121 @@ final class PlayerEngine: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     func seek(to fraction: Double) {
-        guard let player else { return }
-        let offset = current?.cueStart ?? 0
-        let target = offset + max(0, min(fraction, 1)) * duration
-        player.currentTime = target
-        elapsed = target - offset
+        guard let file, duration > 0 else { return }
+        let target = max(0, min(fraction, 1)) * duration
+        let track = current
+        let rate = file.processingFormat.sampleRate
+        let startSeconds = (track?.cueStart ?? 0) + target
+        let startFrame = AVAudioFramePosition(startSeconds * rate)
+        let total = file.length
+        let start = min(max(startFrame, 0), total)
+        let endFrame: AVAudioFramePosition
+        if let track, track.isCueTrack, track.cueEnd > track.cueStart {
+            endFrame = AVAudioFramePosition(track.cueEnd * rate)
+        } else {
+            endFrame = total
+        }
+        let frames = AVAudioFrameCount(max(0, min(endFrame, total) - start))
+        guard frames > 0 else { return }
+
+        let wasPlaying = isPlaying
+        playbackGeneration += 1
+        let generation = playbackGeneration
+        playerNode.stop()
+        playerNode.scheduleSegment(file, startingFrame: start, frameCount: frames, at: nil,
+                                    completionCallbackType: .dataPlayedBack) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.playbackGeneration == generation, self.isPlaying else { return }
+                self.next()
+            }
+        }
+        positionBase = target
+        elapsed = target
+        playResumedAt = wasPlaying ? Date() : nil
+        if wasPlaying { playerNode.play() }
+        applyVolume()
         updateNowPlaying()
     }
 
     private func start(_ track: Track) {
-        player?.stop()
+        playbackGeneration += 1
+        let generation = playbackGeneration
+        timer?.invalidate()
+        timer = nil
+        playerNode.stop()
+        file = nil
+        fileDuration = 0
+        isPlaying = false
         current = track
         elapsed = 0
+        positionBase = 0
+        playResumedAt = nil
+        spectrum.reset()
 
         let url = Importer.fileURL(for: track)
-        guard let created = try? AVAudioPlayer(contentsOf: url) else {
-            isPlaying = false
-            elapsed = 0
-            stopTimer()
+        guard let opened = try? AVAudioFile(forReading: url) else {
             updateNowPlaying()
             return
         }
-        player = created
-        created.delegate = self
-        created.prepareToPlay()
-        if track.isCueTrack { created.currentTime = track.cueStart }
-        created.play()
-        isPlaying = created.isPlaying
+        file = opened
+        let rate = opened.processingFormat.sampleRate
+        fileDuration = rate > 0 ? Double(opened.length) / rate : 0
 
+        do {
+            try startEngine(for: opened)
+        } catch {
+            file = nil
+            updateNowPlaying()
+            return
+        }
+
+        let total = opened.length
+        let startFrame = min(max(AVAudioFramePosition(max(track.cueStart, 0) * rate), 0), total)
+        let endFrame: AVAudioFramePosition
+        if track.isCueTrack, track.cueEnd > track.cueStart {
+            endFrame = min(AVAudioFramePosition(track.cueEnd * rate), total)
+        } else {
+            endFrame = total
+        }
+        let frames = AVAudioFrameCount(max(0, endFrame - startFrame))
+        guard frames > 0 else {
+            updateNowPlaying()
+            return
+        }
+
+        playerNode.scheduleSegment(opened, startingFrame: startFrame, frameCount: frames, at: nil,
+                                    completionCallbackType: .dataPlayedBack) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.playbackGeneration == generation, self.isPlaying else { return }
+                self.next()
+            }
+        }
+        playerNode.play()
+        isPlaying = true
+        playResumedAt = Date()
+        applyVolume()
         startTimer()
         updateNowPlaying()
+    }
+
+    private func currentElapsed() -> Double {
+        let base = positionBase
+        if let start = playResumedAt {
+            return max(0, base + Date().timeIntervalSince(start))
+        }
+        return max(0, base)
     }
 
     // MARK: - Timer
 
     private func startTimer() {
-        stopTimer()
-        let created = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+        timer?.invalidate()
+        let created = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                guard let self, let player = self.player else { return }
-                let offset = self.current?.cueStart ?? 0
-                self.elapsed = max(player.currentTime - offset, 0)
+                guard let self, self.isPlaying else { return }
+                self.elapsed = min(self.currentElapsed(), self.duration)
+                self.applyVolume()
                 self.updateNowPlaying()
-
-                // Stop at the CUE window end.
-                if let current = self.current, current.isCueTrack,
-                   current.cueEnd > current.cueStart, player.currentTime >= current.cueEnd {
-                    self.next()
-                }
             }
         }
         timer = created
@@ -173,12 +335,54 @@ final class PlayerEngine: NSObject, ObservableObject, AVAudioPlayerDelegate {
         timer = nil
     }
 
-    // MARK: - AVAudioPlayerDelegate
+    // MARK: - Volume: ReplayGain and crossfade fades
 
-    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        Task { @MainActor in
-            self.next()
+    private func applyVolume() {
+        var gain = 1.0
+        if settings.replayGainEnabled, let value = current?.replayGain, value != 0 {
+            // Attenuation only, so a positive gain never clips.
+            gain = min(1.0, pow(10.0, value / 20.0))
         }
+        var fade = 1.0
+        if settings.crossfadeEnabled {
+            let total = duration
+            let fadeLength = min(settings.crossfadeSeconds, total / 2)
+            if fadeLength > 0 {
+                let position = elapsed
+                fade = max(0, min(1, min(position / fadeLength, (total - position) / fadeLength)))
+            }
+        }
+        playerNode.volume = Float(max(0, min(1, gain * fade)))
+    }
+
+    private func applyEqualizer() {
+        equalizer.bypass = !settings.equalizerEnabled
+        for (index, gain) in settings.equalizerGains.enumerated() where index < equalizer.bands.count {
+            equalizer.bands[index].gain = Float(gain)
+        }
+    }
+
+    private func observeSettings() {
+        settings.$equalizerEnabled
+            .sink { [weak self] _ in
+                Task { @MainActor in self?.applyEqualizer() }
+            }
+            .store(in: &cancellables)
+        settings.$equalizerGains
+            .sink { [weak self] _ in
+                Task { @MainActor in self?.applyEqualizer() }
+            }
+            .store(in: &cancellables)
+        settings.$replayGainEnabled
+            .sink { [weak self] _ in
+                Task { @MainActor in self?.applyVolume() }
+            }
+            .store(in: &cancellables)
+        settings.$crossfadeEnabled
+            .sink { [weak self] _ in
+                Task { @MainActor in self?.applyVolume() }
+            }
+            .store(in: &cancellables)
     }
 
     // MARK: - Session and Now Playing

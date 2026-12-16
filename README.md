@@ -11,6 +11,8 @@ control it from the lock screen, collect playlists. Seven colour themes ported f
   recently played, most played, long tracks), search, embedded artwork.
 - **Player** — play/pause, next/previous, scrubbing, queue, background playback, lock screen
   and headphone controls.
+- **Audio extras** — FFT visualizer (tap the cover or the Visualizer button), 5-band equalizer
+  with presets, ReplayGain (FLAC/MP3 tags, attenuation only) and crossfade fades.
 - **Playlists** — create, add from the library, drag to reorder, remove tracks.
 - **Track deletion** — from the context menu with confirmation; shared CUE files are kept.
 - **Themes** — Blue, Dark, Light, Magenta, Green, Red, Orange (same palettes as LudensScope).
@@ -57,9 +59,9 @@ export ANDROID_HOME=/path/to/Android/Sdk
 cd android && ./gradlew assembleDebug     # app/build/outputs/apk/debug/app-debug.apk
 ```
 
-iOS imports files, while Android scans the library in place. Android additionally has an
-FFT visualizer, an equalizer, ReplayGain, crossfade, folder/genre/year categories, sorting,
-m3u import and in-app updates; iOS has none of those yet.
+iOS imports files, while Android scans the library in place. Android additionally has
+folder/genre/year categories, sorting, m3u import and in-app updates; both platforms have the
+FFT visualizer, equalizer, ReplayGain and crossfade.
 
 Wireless ADB (USB cable needed once, until the phone reboots):
 
@@ -136,9 +138,10 @@ public [pulse-builds](https://github.com/ltillegal/pulse-builds) repository; the
 
 ## Tests
 
-`PulseTests` covers CUE parsing, track identity and CUE window durations; `PulseUITests`
-covers tabs, empty states, playlist creation, legacy playlist migration, theme selection and
-the in-app language switch. Run locally:
+`PulseTests` covers CUE parsing, track identity, CUE window durations and ReplayGain tag
+reading; `PulseUITests` covers tabs, empty states, playlist creation, legacy playlist
+migration, theme selection, the in-app language switch, playback start and the audio settings
+screens. Run locally:
 
 ```bash
 xcodebuild test -project Pulse.xcodeproj -scheme Pulse \

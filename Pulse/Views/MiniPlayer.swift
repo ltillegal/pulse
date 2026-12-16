@@ -21,20 +21,26 @@ struct MiniPlayer: View {
             .frame(height: 2)
 
             HStack(spacing: 12) {
-                ArtworkView(data: player.current?.artwork, size: 38, corner: 6)
+                Button(action: onOpen) {
+                    HStack(spacing: 12) {
+                        ArtworkView(data: player.current?.artwork, size: 38, corner: 6)
 
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(player.current?.title ?? "")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(theme.text)
-                        .lineLimit(1)
-                    Text(player.current?.subtitle ?? "")
-                        .font(.caption2)
-                        .foregroundStyle(theme.textDim)
-                        .lineLimit(1)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(player.current?.title ?? "")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(theme.text)
+                                .lineLimit(1)
+                            Text(player.current?.subtitle ?? "")
+                                .font(.caption2)
+                                .foregroundStyle(theme.textDim)
+                                .lineLimit(1)
+                        }
+
+                        Spacer(minLength: 8)
+                    }
                 }
-
-                Spacer(minLength: 8)
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("miniPlayerOpen")
 
                 Button {
                     Haptics.impact()
@@ -65,7 +71,5 @@ struct MiniPlayer: View {
         }
         .background(.ultraThinMaterial)
         .contentShape(Rectangle())
-        .onTapGesture(perform: onOpen)
-        .accessibilityIdentifier("miniPlayer")
     }
 }

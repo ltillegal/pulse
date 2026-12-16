@@ -16,6 +16,8 @@ final class Track {
     var cueStart: Double = 0
     var cueEnd: Double = 0
     var cueFile: String = ""
+    /// ReplayGain track gain in dB, read at import. Optional so existing stores migrate.
+    var replayGain: Double?
 
     init(fileName: String,
          title: String,
@@ -26,7 +28,8 @@ final class Track {
          addedAt: Date = .now,
          cueStart: Double = 0,
          cueEnd: Double = 0,
-         cueFile: String = "") {
+         cueFile: String = "",
+         replayGain: Double? = nil) {
         self.fileName = fileName
         self.id = Self.makeId(fileName: fileName, cueStart: cueStart)
         self.title = title
@@ -38,6 +41,7 @@ final class Track {
         self.cueStart = cueStart
         self.cueEnd = cueEnd
         self.cueFile = cueFile
+        self.replayGain = replayGain
     }
 
     /// CUE tracks sharing one audio file need distinct identities.

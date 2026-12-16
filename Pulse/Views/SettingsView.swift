@@ -4,6 +4,7 @@ import SwiftData
 struct SettingsView: View {
     @EnvironmentObject private var themeStore: ThemeStore
     @EnvironmentObject private var language: LanguageStore
+    @EnvironmentObject private var audio: AudioSettings
 
     @Query private var tracks: [Track]
     @Query private var playlists: [Playlist]
@@ -70,6 +71,35 @@ struct SettingsView: View {
                     }
                 } header: {
                     Text(L10n.t("Storage"))
+                }
+                .listRowBackground(theme.panel.opacity(0.35))
+
+                Section {
+                    Toggle(L10n.t("ReplayGain"), isOn: $audio.replayGainEnabled)
+                        .tint(theme.accent)
+                        .accessibilityIdentifier("replayGainToggle")
+                    Toggle(L10n.t("Crossfade"), isOn: $audio.crossfadeEnabled)
+                        .tint(theme.accent)
+                        .accessibilityIdentifier("crossfadeToggle")
+                    if audio.crossfadeEnabled {
+                        Picker(L10n.t("Crossfade length"), selection: $audio.crossfadeSeconds) {
+                            ForEach(AudioSettings.crossfadeChoices, id: \.self) { seconds in
+                                Text("\(Int(seconds)) s").tag(seconds)
+                            }
+                        }
+                    }
+                    NavigationLink {
+                        EqualizerView()
+                            .navigationTitle(L10n.t("Equalizer"))
+                    } label: {
+                        Text(L10n.t("Equalizer"))
+                    }
+                    .accessibilityIdentifier("equalizerLink")
+                } header: {
+                    Text(L10n.t("Playback"))
+                } footer: {
+                    Text(L10n.t("Levels quiet and loud tracks using ReplayGain tags. Fades out the end of a track and fades in the next one."))
+                        .foregroundStyle(theme.textDim)
                 }
                 .listRowBackground(theme.panel.opacity(0.35))
 

@@ -5,13 +5,16 @@ struct TestLocale {
     let localeIdentifier: String
     let tabTitles: [String]
     let libraryHeading: String
+    let visualizerTitle: String
 
     static let english = TestLocale(language: "en", localeIdentifier: "en_US",
                                     tabTitles: ["Library", "Playlists", "Settings"],
-                                    libraryHeading: "Library")
+                                    libraryHeading: "Library",
+                                    visualizerTitle: "Visualizer")
     static let russian = TestLocale(language: "ru", localeIdentifier: "ru_RU",
                                     tabTitles: ["Библиотека", "Плейлисты", "Настройки"],
-                                    libraryHeading: "Библиотека")
+                                    libraryHeading: "Библиотека",
+                                    visualizerTitle: "Визуализатор")
 }
 
 class PulseUITests: XCTestCase {
@@ -75,6 +78,53 @@ class PulseUITests: XCTestCase {
         app.buttons["createPlaylistButton"].tap()
 
         XCTAssertTrue(app.staticTexts["Road trip"].waitForExistence(timeout: 10))
+    }
+
+    func testPlaybackStarts() throws {
+        app.terminate()
+        app.launchArguments += ["-seed-cue"]
+        app.launch()
+
+        XCTAssertTrue(app.navigationBars[l10n.libraryHeading].waitForExistence(timeout: 20))
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("Part")
+
+        let track = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Part One")).firstMatch
+        XCTAssertTrue(track.waitForExistence(timeout: 20), "seeded track did not appear")
+        track.tap()
+
+        let mini = app.buttons["miniPlayerOpen"]
+        XCTAssertTrue(mini.waitForExistence(timeout: 10), "mini player did not appear")
+        mini.tap()
+
+        let elapsed = app.staticTexts["playerElapsed"]
+        XCTAssertTrue(elapsed.waitForExistence(timeout: 10))
+        let before = elapsed.label
+        sleep(4)
+        let after = elapsed.label
+        XCTAssertNotEqual(before, after, "elapsed time should advance while playing")
+
+        // The visualizer and equalizer controls are reachable from the player.
+        XCTAssertTrue(app.staticTexts[l10n.visualizerTitle].exists || app.buttons[l10n.visualizerTitle].exists)
+    }
+
+    func testAudioSettingsScreens() throws {
+        XCTAssertTrue(app.navigationBars[l10n.libraryHeading].waitForExistence(timeout: 20))
+        app.tabBars.buttons.element(boundBy: 2).tap()
+
+        let replayGain = app.switches["replayGainToggle"]
+        for _ in 0..<8 where !replayGain.exists { app.swipeUp() }
+        XCTAssertTrue(replayGain.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.switches["crossfadeToggle"].exists)
+
+        let link = app.buttons["equalizerLink"]
+        for _ in 0..<4 where !link.exists { app.swipeUp() }
+        XCTAssertTrue(link.exists)
+        link.tap()
+        XCTAssertTrue(app.sliders["eqSlider-0"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.sliders["eqSlider-4"].exists)
     }
 
     func testThemesAreSelectable() throws {

@@ -1,0 +1,63 @@
+import Foundation
+import Combine
+
+/// Persisted audio options: ReplayGain, crossfade and the equalizer.
+@MainActor
+final class AudioSettings: ObservableObject {
+    static let bandFrequencies: [Float] = [60, 230, 910, 3000, 14000]
+    static let bandRange: ClosedRange<Double> = -15...15
+    static let crossfadeChoices: [Double] = [1, 3, 6]
+    static let presets: [(name: String, gains: [Double])] = [
+        ("Flat", [0, 0, 0, 0, 0]),
+        ("Bass", [6, 4, 0, 0, 0]),
+        ("Vocal", [-2, 0, 3, 3, 1]),
+        ("Rock", [4, 2, -1, 2, 4]),
+        ("Electronic", [5, 3, 0, 2, 4])
+    ]
+
+    @Published var replayGainEnabled: Bool {
+        didSet { defaults.set(replayGainEnabled, forKey: "audio.replayGain") }
+    }
+    @Published var crossfadeEnabled: Bool {
+        didSet { defaults.set(crossfadeEnabled, forKey: "audio.crossfade") }
+    }
+    @Published var crossfadeSeconds: Double {
+        didSet { defaults.set(crossfadeSeconds, forKey: "audio.crossfadeSeconds") }
+    }
+    @Published var equalizerEnabled: Bool {
+        didSet { defaults.set(equalizerEnabled, forKey: "audio.equalizer") }
+    }
+    @Published var equalizerGains: [Double] {
+        didSet { defaults.set(equalizerGains, forKey: "audio.equalizerGains") }
+    }
+
+    private let defaults = UserDefaults.standard
+
+    init() {
+        let stored = UserDefaults.standard
+        replayGainEnabled = stored.bool(forKey: "audio.replayGain")
+        crossfadeEnabled = stored.bool(forKey: "audio.crossfade")
+        let seconds = stored.double(forKey: "audio.crossfadeSeconds")
+        crossfadeSeconds = seconds > 0 ? seconds : 3
+        equalizerEnabled = stored.bool(forKey: "audio.equalizer")
+        if let gains = stored.array(forKey: "audio.equalizerGains") as? [Double],
+           gains.count == Self.bandFrequencies.count {
+            equalizerGains = gains
+        } else {
+            equalizerGains = Array(repeating: 0, count: Self.bandFrequencies.count)
+        }
+    }
+
+    func usePreset(_ index: Int) {
+        guard Self.presets.indices.contains(index) else { return }
+        equalizerGains = Self.presets[index].gains
+    }
+
+    func reset() {
+        equalizerGains = Array(repeating: 0, count: Self.bandFrequencies.count)
+    }
+
+    var activePresetIndex: Int? {
+        Self.presets.firstIndex { $0.gains == equalizerGains }
+    }
+}

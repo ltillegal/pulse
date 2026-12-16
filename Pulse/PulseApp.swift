@@ -64,11 +64,19 @@ extension PulseApp {
 struct PulseApp: App {
     @StateObject private var language = LanguageStore()
     @StateObject private var theme = ThemeStore()
-    @StateObject private var player = PlayerEngine()
+    @StateObject private var audio: AudioSettings
+    @StateObject private var spectrum: SpectrumStore
+    @StateObject private var player: PlayerEngine
 
     private let container: ModelContainer
 
     init() {
+        let audioSettings = AudioSettings()
+        let spectrumStore = SpectrumStore()
+        _audio = StateObject(wrappedValue: audioSettings)
+        _spectrum = StateObject(wrappedValue: spectrumStore)
+        _player = StateObject(wrappedValue: PlayerEngine(settings: audioSettings, spectrum: spectrumStore))
+
         let inMemory = ProcessInfo.processInfo.arguments.contains("-ui-testing")
         let configuration = ModelConfiguration(isStoredInMemoryOnly: inMemory)
         do {
@@ -161,6 +169,8 @@ struct PulseApp: App {
                 .id(language.selection)
                 .environmentObject(language)
                 .environmentObject(theme)
+                .environmentObject(audio)
+                .environmentObject(spectrum)
                 .environmentObject(player)
         }
         .modelContainer(container)
