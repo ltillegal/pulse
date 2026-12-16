@@ -30,6 +30,9 @@ final class AudioSettings: ObservableObject {
     @Published var sleeveOnTrack: Bool {
         didSet { defaults.set(sleeveOnTrack, forKey: "audio.sleeveOnTrack") }
     }
+    @Published var curveInsideSleeve: Bool {
+        didSet { defaults.set(curveInsideSleeve, forKey: "audio.curveInsideSleeve") }
+    }
     @Published var equalizerGains: [Double] {
         didSet { defaults.set(equalizerGains, forKey: "audio.equalizerGains") }
     }
@@ -44,6 +47,7 @@ final class AudioSettings: ObservableObject {
         crossfadeSeconds = seconds > 0 ? seconds : 3
         equalizerEnabled = stored.bool(forKey: "audio.equalizer")
         sleeveOnTrack = (stored.object(forKey: "audio.sleeveOnTrack") as? Bool) ?? true
+        curveInsideSleeve = (stored.object(forKey: "audio.curveInsideSleeve") as? Bool) ?? true
         if let gains = stored.array(forKey: "audio.equalizerGains") as? [Double],
            gains.count == Self.bandFrequencies.count {
             equalizerGains = gains

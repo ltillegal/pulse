@@ -50,7 +50,7 @@ struct PlayerView: View {
                             .clipped()
                             .allowsHitTesting(false)
                     }
-                    SpectrumWaveView(store: spectrum, color: theme.accent, accent2: theme.accent2, profileIndex: genreProfile)
+                    SpectrumWaveView(store: spectrum, color: theme.accent, accent2: theme.accent2, profileIndex: genreProfile, curveInsideSleeve: audio.curveInsideSleeve)
                         .padding(.horizontal, 16)
                         .padding(.top, 54)
                         .padding(.bottom, 18)

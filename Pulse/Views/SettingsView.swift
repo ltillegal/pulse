@@ -90,9 +90,6 @@ struct SettingsView: View {
                             }
                         }
                     }
-                    Toggle(L10n.t("Sleeve on track"), isOn: $audio.sleeveOnTrack)
-                        .tint(theme.accent)
-                        .accessibilityIdentifier("sleeveOnTrackToggle")
                     NavigationLink {
                         EqualizerView()
                             .navigationTitle(L10n.t("Equalizer"))
@@ -105,6 +102,18 @@ struct SettingsView: View {
                 } footer: {
                     Text(L10n.t("Levels quiet and loud tracks using ReplayGain tags. Fades out the end of a track and fades in the next one."))
                         .foregroundStyle(theme.textDim)
+                }
+                .listRowBackground(theme.panel.opacity(0.35))
+
+                Section {
+                    Toggle(L10n.t("Sleeve on track"), isOn: $audio.sleeveOnTrack)
+                        .tint(theme.accent)
+                        .accessibilityIdentifier("sleeveOnTrackToggle")
+                    Toggle(L10n.t("Curve inside sleeve"), isOn: $audio.curveInsideSleeve)
+                        .tint(theme.accent)
+                        .accessibilityIdentifier("curveInsideSleeveToggle")
+                } header: {
+                    Text(L10n.t("Visual"))
                 }
                 .listRowBackground(theme.panel.opacity(0.35))
 

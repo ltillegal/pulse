@@ -244,22 +244,6 @@ fun SettingsScreen() {
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    stringResource(R.string.sleeve_on_track),
-                    color = palette.text,
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(
-                    checked = settings.sleeveOnTrack,
-                    onCheckedChange = { settings.selectSleeveOnTrack(it) }
-                )
-            }
-        }
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.replaygain), color = palette.text)
                     Text(stringResource(R.string.replaygain_hint), color = palette.textDim,
@@ -300,6 +284,41 @@ fun SettingsScreen() {
             }
         }
 
+        item {
+            SectionTitle(stringResource(R.string.visual), palette.textDim)
+        }
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stringResource(R.string.sleeve_on_track),
+                    color = palette.text,
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(
+                    checked = settings.sleeveOnTrack,
+                    onCheckedChange = { settings.selectSleeveOnTrack(it) }
+                )
+            }
+        }
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stringResource(R.string.curve_inside_sleeve),
+                    color = palette.text,
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(
+                    checked = settings.curveInsideSleeve,
+                    onCheckedChange = { settings.selectCurveInsideSleeve(it) }
+                )
+            }
+        }
         item {
             SectionTitle(stringResource(R.string.updates), palette.textDim)
         }

@@ -132,11 +132,13 @@ class PulseUITests: XCTestCase {
         XCTAssertTrue(app.switches["crossfadeToggle"].exists)
 
         let sleeve = app.switches["sleeveOnTrackToggle"]
-        for _ in 0..<3 where !sleeve.exists { app.swipeUp() }
+        let curve = app.switches["curveInsideSleeveToggle"]
+        for _ in 0..<8 where !sleeve.exists || !curve.exists { app.swipeUp() }
         XCTAssertTrue(sleeve.exists, "sleeve on track option is missing")
+        XCTAssertTrue(curve.exists, "curve inside sleeve option is missing")
 
         let link = app.buttons["equalizerLink"]
-        for _ in 0..<4 where !link.exists { app.swipeUp() }
+        for _ in 0..<8 where !link.exists { app.swipeDown() }
         XCTAssertTrue(link.exists)
         link.tap()
         XCTAssertTrue(app.sliders["eqSlider-0"].waitForExistence(timeout: 8))

@@ -149,6 +149,7 @@ fun PlayerOverlay(
                     SpectrumWave(
                         palette = palette,
                         genre = track?.genre.orEmpty(),
+                        curveInsideSleeve = app.settings.curveInsideSleeve,
                         modifier = Modifier.fillMaxSize()
                     )
                 }

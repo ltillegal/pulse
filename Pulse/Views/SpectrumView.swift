@@ -9,6 +9,7 @@ struct SpectrumWaveView: View {
     let color: Color
     let accent2: Color
     let profileIndex: Int?
+    let curveInsideSleeve: Bool
 
     var body: some View {
         Canvas { context, size in
@@ -43,8 +44,17 @@ struct SpectrumWaveView: View {
         points.reserveCapacity(count)
         for index in 0..<count {
             let value = CGFloat(min(max(bars[index], 0), 1))
-            let x = size.width * CGFloat(index) / CGFloat(count - 1)
-            points.append(CGPoint(x: x, y: size.height - value * size.height))
+            let fraction = Double(index) / Double(count - 1)
+            let x = size.width * CGFloat(fraction)
+            var y = size.height - value * size.height
+            if curveInsideSleeve,
+               let profileIndex,
+               GenreProfiles.low.indices.contains(profileIndex),
+               store.anchorDb > -80,
+               let band = corridorBandY(index: profileIndex, fraction: fraction, anchor: Double(store.anchorDb), size: size) {
+                y = min(max(y, band.top), band.bottom)
+            }
+            points.append(CGPoint(x: x, y: y))
         }
         let wave = smoothPath(points)
         var fill = wave
@@ -62,6 +72,24 @@ struct SpectrumWaveView: View {
                        style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
         context.stroke(wave, with: .color(color),
                        style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+    }
+
+    /// Screen-space vertical band of the genre corridor at a horizontal fraction.
+    /// Used by the optional strict "curve inside sleeve" mode.
+    private func corridorBandY(index: Int, fraction: Double, anchor: Double, size: CGSize) -> (top: CGFloat, bottom: CGFloat)? {
+        guard GenreProfiles.low.indices.contains(index) else { return nil }
+        let position = fraction * (log(16000.0 / 20.0) / log(20000.0 / 20.0)) * Double(GenreProfiles.points - 1)
+        let i0 = min(max(Int(position), 0), GenreProfiles.points - 1)
+        let i1 = min(i0 + 1, GenreProfiles.points - 1)
+        let t = Float(min(max(position - Double(i0), 0), 1))
+        func sample(_ curve: [Float]) -> Float { curve[i0] * (1 - t) + curve[i1] * t }
+        let tilt = 1 + fraction * 0.8
+        func y(_ db: Float) -> CGFloat {
+            let normalized = min(max((Double(db) + anchor + 60) / 60, 0), 1)
+            let value = min(max(normalized * tilt, 0), 1)
+            return size.height * (1 - value)
+        }
+        return (y(sample(GenreProfiles.high[index])), y(sample(GenreProfiles.low[index])))
     }
 
     private func drawGenreCorridor(_ context: GraphicsContext, _ size: CGSize, index: Int) {

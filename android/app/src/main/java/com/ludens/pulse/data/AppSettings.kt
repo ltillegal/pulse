@@ -45,6 +45,9 @@ class AppSettings(context: Context) {
     var sleeveOnTrack by mutableStateOf(prefs.getBoolean("sleeveOnTrack", true))
         private set
 
+    var curveInsideSleeve by mutableStateOf(prefs.getBoolean("curveInsideSleeve", true))
+        private set
+
     fun selectReplayGain(value: Boolean) {
         replayGain = value
         prefs.edit().putBoolean("replayGain", value).apply()
@@ -63,6 +66,11 @@ class AppSettings(context: Context) {
     fun selectSleeveOnTrack(value: Boolean) {
         sleeveOnTrack = value
         prefs.edit().putBoolean("sleeveOnTrack", value).apply()
+    }
+
+    fun selectCurveInsideSleeve(value: Boolean) {
+        curveInsideSleeve = value
+        prefs.edit().putBoolean("curveInsideSleeve", value).apply()
     }
 
     fun selectTheme(value: AppTheme) {

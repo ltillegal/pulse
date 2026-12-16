@@ -37,7 +37,12 @@ import kotlin.math.sin
 /// the live FFT as a soft wave, with the selected genre's reference corridor
 /// (p10-p90 band + median) drawn in amber when the genre tag matches a profile.
 @Composable
-fun SpectrumWave(palette: Palette, genre: String, modifier: Modifier = Modifier) {
+fun SpectrumWave(
+    palette: Palette,
+    genre: String,
+    curveInsideSleeve: Boolean = false,
+    modifier: Modifier = Modifier
+) {
     val state by Spectrum.state.collectAsStateWithLifecycle()
     val profile = GenreProfiles.indexOf(genre)
 
@@ -64,7 +69,10 @@ fun SpectrumWave(palette: Palette, genre: String, modifier: Modifier = Modifier)
                 if (profile >= 0) {
                     drawGenreCorridor(palette, profile, state.anchorDb, left, top, right, bottom)
                 }
-                drawLiveWave(palette, state.bars, left, top, right, bottom)
+                drawLiveWave(
+                    palette, state.bars, left, top, right, bottom,
+                    profile, state.anchorDb, curveInsideSleeve
+                )
             } else {
                 drawIdleWave(palette, left, top, right, bottom)
             }
@@ -102,15 +110,26 @@ private fun DrawScope.drawLiveWave(
     left: Float,
     top: Float,
     right: Float,
-    bottom: Float
+    bottom: Float,
+    profileIndex: Int,
+    anchorDb: Float,
+    curveInsideSleeve: Boolean
 ) {
     if (bars.isEmpty()) return
     val count = bars.size
     val points = ArrayList<Offset>(count)
+    val clampToSleeve = curveInsideSleeve &&
+        profileIndex in GenreProfiles.names.indices && anchorDb > -80f
     for (index in 0 until count) {
         val value = bars[index].coerceIn(0f, 1f)
-        val x = left + (right - left) * (index.toFloat() / (count - 1).coerceAtLeast(1))
-        points += Offset(x, bottom - value * (bottom - top))
+        val fraction = index.toFloat() / (count - 1).coerceAtLeast(1)
+        val x = left + (right - left) * fraction
+        var y = bottom - value * (bottom - top)
+        if (clampToSleeve) {
+            val band = corridorBandY(profileIndex, anchorDb, fraction, top, bottom)
+            if (band != null) y = y.coerceIn(band.first, band.second)
+        }
+        points += Offset(x, y)
     }
     val wave = smoothPath(points)
     val fill = Path().apply {
@@ -230,6 +249,31 @@ private fun DrawScope.drawIdleWave(
         )
     )
     drawPath(wave, palette.accent.copy(alpha = 0.35f), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+/// Screen-space vertical band of the genre corridor at a horizontal fraction.
+/// Used by the optional strict "curve inside sleeve" mode.
+private fun DrawScope.corridorBandY(
+    profileIndex: Int,
+    anchorDb: Float,
+    fraction: Float,
+    top: Float,
+    bottom: Float
+): Pair<Float, Float>? {
+    if (profileIndex !in GenreProfiles.names.indices) return null
+    val position = fraction * (ln(16000f / 20f) / ln(20000f / 20f)) * (GenreProfiles.POINTS - 1)
+    val i0 = position.toInt().coerceIn(0, GenreProfiles.POINTS - 1)
+    val i1 = (i0 + 1).coerceAtMost(GenreProfiles.POINTS - 1)
+    val t = (position - i0).coerceIn(0f, 1f)
+    fun sample(curve: FloatArray): Float = curve[i0] * (1f - t) + curve[i1] * t
+    val tilt = 1f + fraction * 0.8f
+    fun y(db: Float): Float {
+        val normalized = ((db + anchorDb + 60f) / 60f).coerceIn(0f, 1f)
+        val value = (normalized * tilt).coerceIn(0f, 1f)
+        return bottom - value * (bottom - top)
+    }
+    // high dB curve is higher on screen than the low curve
+    return y(sample(GenreProfiles.high[profileIndex])) to y(sample(GenreProfiles.low[profileIndex]))
 }
 
 private fun smoothPath(points: List<Offset>): Path {

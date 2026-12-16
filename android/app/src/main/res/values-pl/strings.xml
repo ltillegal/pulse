@@ -111,6 +111,8 @@
     <string name="scan_failed">Skanowanie biblioteki nie powiodło się</string>
     <string name="sort_name">Nazwa</string>
     <string name="now_playing">Teraz odtwarzane</string>
+    <string name="visual">Wizualizacja</string>
+    <string name="curve_inside_sleeve">Krzywa w okładce</string>
     <string name="visualizer">Wizualizacja</string>
     <string name="update_later">Później</string>
     <string name="update_dialog_hint">Dostępna jest aktualizacja. Plik APK zostanie pobrany i zainstalowany.</string>

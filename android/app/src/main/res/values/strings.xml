@@ -111,6 +111,8 @@
     <string name="scan_failed">Library scan failed</string>
     <string name="sort_name">Name</string>
     <string name="now_playing">Now playing</string>
+    <string name="visual">Visual</string>
+    <string name="curve_inside_sleeve">Curve inside sleeve</string>
     <string name="visualizer">Visualizer</string>
     <string name="update_later">Later</string>
     <string name="update_dialog_hint">An update is available. The APK will be downloaded and installed.</string>
