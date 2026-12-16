@@ -24,10 +24,10 @@ control it from the lock screen, collect playlists. Seven colour themes ported f
 
 ## Website
 
-The EN/RU site lives in [`site/`](site) — a static Cloudflare Worker named
-`ondaplayer` in the LudensScope palette. It reads the same `latest.json` for the
-download buttons (currently GitHub assets) and has its own
-[deploy notes](site/README.md).
+The EN/RU site lives in [`site/`](site) — Cloudflare Pages project `ondaplayer` in
+the LudensScope palette. Live: <https://ondaplayer.pages.dev/> (Russian at
+`/ru/`). It reads the same `latest.json` for the download buttons (currently
+GitHub assets) and has its own [deploy notes](site/README.md).
 
 ## Requirements
 

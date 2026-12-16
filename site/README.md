@@ -20,8 +20,9 @@ tools/              screenshot / CDP eval helpers (dev only)
 
 ## Canonical URLs
 
-The pages point at **https://ondaplayer.pages.dev/** (and `/ru/`), the planned Cloudflare Pages project
-`ondaplayer`. `ondaplayer.com` is taken by an unrelated streaming site.
+The site is live at **https://ondaplayer.pages.dev/** (and `/ru/`) as the Cloudflare
+Pages project `ondaplayer`, built from this `site/` directory by the Pages Git
+integration. `ondaplayer.com` is taken by an unrelated streaming site.
 
 If the project name or domain changes, update:
 
