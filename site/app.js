@@ -70,7 +70,8 @@ if (themePicker && themeShot) {
       if (token !== swapToken) return;
       themeShot.src = src;
       const prefix = themeShot.dataset.altPrefix || "";
-      themeShot.alt = (prefix + " " + (btn.dataset.name || "")).trim();
+      const suffix = themeShot.dataset.altSuffix || "";
+      themeShot.alt = (prefix + " " + (btn.dataset.name || "") + suffix).trim();
       if (themeStatus) {
         themeStatus.style.background = btn.dataset.statusBg || themeStatus.style.background;
         themeStatus.style.color = btn.dataset.statusFg || themeStatus.style.color;
