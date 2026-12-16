@@ -62,8 +62,8 @@ app_settings = {
   'ASSETCATALOG_COMPILER_APPICON_NAME' => 'AppIcon',
   'ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME' => 'AccentColor',
   'ENABLE_PREVIEWS' => 'YES',
-  'MARKETING_VERSION' => '1.5',
-  'CURRENT_PROJECT_VERSION' => '6',
+  'MARKETING_VERSION' => '1.6',
+  'CURRENT_PROJECT_VERSION' => '7',
   'SWIFT_EMIT_LOC_STRINGS' => 'YES',
   'LD_RUNPATH_SEARCH_PATHS' => '$(inherited) @executable_path/Frameworks'
 }

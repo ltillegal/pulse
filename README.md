@@ -13,7 +13,7 @@ control it from the lock screen, collect playlists. Seven colour themes ported f
   and headphone controls. The now-playing panel is a smooth spectrum wave; the album sleeve
   stays in the library and the mini player.
 - **Audio extras** — genre label (read from tags; FLAC/MP3/MP4/ALAC metadata) with the
-  LudensScope genre reference corridor drawn behind the wave, 5-band equalizer with presets,
+  static LudensScope genre reference corridor drawn behind the wave, 5-band equalizer with presets,
   ReplayGain (FLAC/MP3 tags, attenuation only) and crossfade fades.
 - **Playlists** — create, add from the library, drag to reorder, remove tracks.
 - **Track deletion** — from the context menu with confirmation; shared CUE files are kept.

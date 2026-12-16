@@ -61,8 +61,8 @@ fun SpectrumWave(palette: Palette, genre: String, modifier: Modifier = Modifier)
             }
 
             if (state.active && state.bars.isNotEmpty()) {
-                if (profile >= 0 && state.anchorDb > -80f) {
-                    drawGenreCorridor(palette, profile, state.anchorDb, left, top, right, bottom)
+                if (profile >= 0) {
+                    drawGenreCorridor(palette, profile, left, top, right, bottom)
                 }
                 drawLiveWave(palette, state.bars, left, top, right, bottom)
             } else {
@@ -133,10 +133,13 @@ private fun DrawScope.drawLiveWave(
     drawPath(wave, line, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
+/// The genre corridor is a static reference wave (LudensScope GENRES style):
+/// its shape and vertical position never follow the live level.
+private const val CORRIDOR_ANCHOR_DB = -33f
+
 private fun DrawScope.drawGenreCorridor(
     palette: Palette,
     profileIndex: Int,
-    anchorDb: Float,
     left: Float,
     top: Float,
     right: Float,
@@ -155,7 +158,7 @@ private fun DrawScope.drawGenreCorridor(
         val x = left + (right - left) * fraction
         val tilt = 1f + fraction * 0.8f
         fun y(db: Float): Float {
-            val normalized = ((db + anchorDb + 60f) / 60f).coerceIn(0f, 1f)
+            val normalized = ((db + CORRIDOR_ANCHOR_DB + 60f) / 60f).coerceIn(0f, 1f)
             val value = (normalized * tilt).coerceIn(0f, 1f)
             return bottom - value * (bottom - top)
         }
