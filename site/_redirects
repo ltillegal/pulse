@@ -1,0 +1,4 @@
+# English is the default at /, Russian lives at /ru/.
+/en/                /              301
+/en                 /              301
+/en/index.html      /              301

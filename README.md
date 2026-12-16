@@ -19,6 +19,13 @@ control it from the lock screen, collect playlists. Seven colour themes ported f
 - **Languages** — English, Russian, Persian (RTL), Spanish, Portuguese, Chinese, Polish, Ukrainian and Hindi, switchable in Settings.
 - **Updates** — both platforms check for a newer build automatically. Android shows a one-tap update prompt (also in Settings → Updates); iOS shows it in Settings and the Update button opens the new IPA for AltStore / LiveContainer / Files.
 
+## Website
+
+The EN/RU site lives in [`site/`](site) — a static Cloudflare Worker named
+`ondaplayer` in the LudensScope palette. It reads the same `latest.json` for the
+download buttons (currently GitHub assets) and has its own
+[deploy notes](site/README.md).
+
 ## Requirements
 
 - macOS with Xcode 16+

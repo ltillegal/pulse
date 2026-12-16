@@ -1,0 +1,89 @@
+# OndaPlayer website
+
+Static EN/RU site for the OndaPlayer app, in the dark cyan LudensScope style.
+No build step, no dependencies.
+
+```
+index.html          English page
+ru/index.html       Russian page
+styles.css          shared design (LudensScope palette: #01141b, #7beeff, #ffc46b)
+app.js              header, mobile menu, reveal, manifest-driven download links, snow
+assets/             icon, phone screenshots, theme grid, OG images
+404.html            not-found page
+_headers            Cloudflare headers
+_redirects          /en/* → /
+robots.txt, sitemap.xml
+wrangler.jsonc      Worker name + static-assets config
+.assetsignore       dev files kept out of the deployed assets
+tools/              screenshot / CDP eval helpers (dev only)
+```
+
+## Canonical URLs
+
+The pages currently point at **https://ondaplayer.equal-canidae-af5.workers.dev/** (and `/ru/`). That is the temporary
+Cloudflare Workers preview deployment; once the temporary account is claimed the
+Worker stays at the same `workers.dev` address, and a custom domain can be
+attached. `ondaplayer.com` is taken by an unrelated streaming site, so it is not
+an option.
+
+If the address changes (custom domain, Pages project), update:
+
+- `canonical`, `og:url`, `og:image`, `twitter:image` and the `hreflang` links in
+  both `index.html` and `ru/index.html`
+- `robots.txt` and `sitemap.xml`
+- the OG image files only if the domain is ever added to them (they are currently
+  domain-free)
+
+## Download links
+
+The hero buttons and both download cards carry static GitHub asset URLs for
+fallback. On load, `app.js` fetches
+`https://raw.githubusercontent.com/ltillegal/pulse-builds/main/latest.json` and
+updates the version labels and links from `versionName` / `apkUrl` and
+`ios.versionName` / `ios.ipaUrl`. If the fetch fails the static links still work.
+
+When releases change, the fallback URLs in both HTML files should be refreshed
+(e.g. on the next major release). The manifest itself is the source of truth.
+
+## Screenshots
+
+The phone images are Android screenshots of OndaPlayer 1.9.35 (English UI),
+cropped to remove the status bar and the system navigation bar, then resized to
+720 px wide:
+
+- `player.jpg` — now playing with album artwork and the FFT visualizer (also used in the OG cards)
+- `library.jpg` — library home
+- `songs.jpg` — songs list with search and A–Z index
+- `equalizer.jpg` — equalizer dialog
+- `themes.jpg` — theme picker (cropped from Settings)
+
+Regenerate them by taking fresh `adb exec-out screencap -p` screenshots and running
+the crop (top 64 px, bottom 100 px) with ImageMagick.
+
+## Deploy on Cloudflare
+
+The site is a static Cloudflare **Worker with assets** (the same static files also
+work as a Cloudflare Pages project). The current live preview is
+<https://ondaplayer.equal-canidae-af5.workers.dev/>. From this directory:
+
+```bash
+npx wrangler login
+npx wrangler deploy --temporary      # no account needed: returns a 60-minute preview + claim URL
+# or, after login / after claiming the temporary account:
+npx wrangler deploy
+```
+
+`wrangler.jsonc` in this folder configures the Worker name (`ondaplayer`) and
+`assets.directory = "."`. A temporary deploy is live for 60 minutes; the claim
+link turns it into a permanent account and deployment. During that window the
+same directory can be redeployed and the claim/live URLs stay the same.
+
+For a Cloudflare Pages project instead, connect the repository in the dashboard
+(**Workers & Pages → Create → Pages → Connect to Git**, framework preset *None*,
+build command empty, output directory `site`) or use
+`npx wrangler pages deploy . --project-name=ondaplayer`.
+
+The Cloudflare project name `ondaplayer` gives `https://ondaplayer.pages.dev` on
+Pages; the temporary Worker deployment gets a `*.workers.dev` URL. A custom
+domain can be attached after the account is claimed. Canonical URLs in the HTML
+files must be updated when the domain changes.

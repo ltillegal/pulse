@@ -1,0 +1,149 @@
+/* OndaPlayer presentation site — shared behaviour for both languages. */
+
+/* Sticky header state */
+const header = document.getElementById("header");
+const onScroll = () => {
+  if (!header) return;
+  header.classList.toggle("scrolled", window.scrollY > 10);
+};
+window.addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+/* Mobile navigation */
+const nav = document.getElementById("nav");
+const menuToggle = document.getElementById("menu-toggle");
+if (menuToggle && nav) {
+  menuToggle.addEventListener("click", () => {
+    const open = nav.classList.toggle("open");
+    menuToggle.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  nav.querySelectorAll("a").forEach((a) => {
+    a.addEventListener("click", () => {
+      nav.classList.remove("open");
+      menuToggle.setAttribute("aria-expanded", "false");
+    });
+  });
+}
+
+/* Scroll reveal */
+const revealEls = document.querySelectorAll(".reveal");
+if ("IntersectionObserver" in window) {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("visible");
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+
+  revealEls.forEach((el) => observer.observe(el));
+} else {
+  revealEls.forEach((el) => el.classList.add("visible"));
+}
+
+/* Latest versions and download links. The HTML carries working fallbacks;
+   this only refreshes them from the same manifest the apps use. */
+const manifestUrl = "https://raw.githubusercontent.com/ltillegal/pulse-builds/main/latest.json";
+fetch(manifestUrl, { cache: "no-store" })
+  .then((res) => (res.ok ? res.json() : null))
+  .then((data) => {
+    if (!data) return;
+    if (data.versionName) {
+      document.querySelectorAll(".js-android-version").forEach((el) => { el.textContent = data.versionName; });
+    }
+    if (data.apkUrl) {
+      document.querySelectorAll('[data-download="android"]').forEach((el) => { el.href = data.apkUrl; });
+    }
+    if (data.ios) {
+      if (data.ios.versionName) {
+        document.querySelectorAll(".js-ios-version").forEach((el) => { el.textContent = data.ios.versionName; });
+      }
+      if (data.ios.ipaUrl) {
+        document.querySelectorAll('[data-download="ios"]').forEach((el) => { el.href = data.ios.ipaUrl; });
+      }
+    }
+  })
+  .catch(() => {});
+
+/* Seasonal snowfall: December and January only, and never for reduced motion */
+(() => {
+  const month = new Date().getMonth();
+  if (month !== 11 && month !== 0) return;
+  if (!window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const canvas = document.createElement("canvas");
+  canvas.className = "snow";
+  canvas.setAttribute("aria-hidden", "true");
+  document.body.appendChild(canvas);
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  let w = 0, h = 0, flakes = [], frame = 0, running = false;
+
+  const spawn = (anywhere) => ({
+    x: Math.random() * w,
+    y: anywhere ? Math.random() * h : -8,
+    r: 0.7 + Math.random() * 1.8,
+    vy: 0.14 + Math.random() * 0.4,
+    vx: -0.12 + Math.random() * 0.24,
+    a: 0.22 + Math.random() * 0.38,
+    phase: Math.random() * Math.PI * 2,
+    wob: 0.004 + Math.random() * 0.009,
+  });
+
+  const resize = () => {
+    // one device pixel per CSS pixel: the flakes are a few pixels wide, so a
+    // retina backing store would only cost fill rate
+    const dpr = 1;
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = Math.round(Math.min(110, Math.max(30, w / 14)));
+    flakes = Array.from({ length: count }, () => spawn(true));
+  };
+
+  const tick = () => {
+    ctx.clearRect(0, 0, w, h);
+    for (const f of flakes) {
+      f.phase += f.wob;
+      f.x += f.vx + Math.sin(f.phase) * 0.3;
+      f.y += f.vy;
+      if (f.y > h + 6 || f.x < -12 || f.x > w + 12) Object.assign(f, spawn(false));
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(224,243,250,${f.a.toFixed(3)})`;
+      ctx.fill();
+    }
+    frame = requestAnimationFrame(tick);
+  };
+
+  const start = () => {
+    if (running) return;
+    running = true;
+    frame = requestAnimationFrame(tick);
+  };
+
+  const stop = () => {
+    running = false;
+    cancelAnimationFrame(frame);
+  };
+
+  resize();
+  start();
+
+  let resizeTimer = 0;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resize, 200);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stop();
+    else start();
+  });
+})();
