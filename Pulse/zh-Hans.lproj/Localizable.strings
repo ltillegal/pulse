@@ -1,4 +1,4 @@
-"Library" = "音乐库";
+"Library" = "媒体库";
 "Playlists" = "播放列表";
 "Settings" = "设置";
 "Songs" = "歌曲";
@@ -50,11 +50,11 @@
 "Crossfade" = "交叉淡入淡出";
 "Crossfade length" = "淡入淡出长度";
 "Equalizer" = "均衡器";
-"Enabled" = "启用";
+"Enabled" = "已启用";
 "Preset" = "预设";
 "Reset" = "重置";
 "Bands" = "频段";
-"Flat" = "平直";
+"Flat" = "平淡";
 "Bass" = "低音";
 "Vocal" = "人声";
 "Rock" = "摇滚";

@@ -4,7 +4,7 @@
     <string name="library">लाइब्रेरी</string>
     <string name="playlists">प्लेलिस्ट</string>
     <string name="settings">सेटिंग्स</string>
-    <string name="songs">गाने</string>
+    <string name="songs">गानें</string>
     <string name="albums">एलबम</string>
     <string name="search">खोजें</string>
     <string name="import_files">लाइब्रेरी स्कैन करें</string>
@@ -28,7 +28,7 @@
     <string name="system">सिस्टम</string>
     <string name="storage">स्टोरेज</string>
     <string name="tracks">ट्रैक</string>
-    <string name="about">जानकारी</string>
+    <string name="about">के बारे में</string>
     <string name="version">संस्करण</string>
     <string name="imported">आयातित %1$d ट्रैक</string>
     <string name="nothing_imported">कुछ भी आयात नहीं किया गया</string>
@@ -47,14 +47,14 @@
     <string name="install_permission">Pulse को अपडेट इंस्टॉल करने की अनुमति दें</string>
     <string name="download_failed">डाउनलोड विफल रहा</string>
     <string name="artists">कलाकार</string>
-    <string name="folders">फ़ोल्डर</string>
-    <string name="genres">शैलियाँ</string>
+    <string name="folders">फ़ोल्डर्स</string>
+    <string name="genres">शैलिया</string>
     <string name="years">साल</string>
-    <string name="unknown_artist">अज्ञात कलाकार</string>
+    <string name="unknown_artist">अज्ञात आर्टिस्ट</string>
     <string name="unknown_genre">अज्ञात शैली</string>
     <string name="unknown_year">अज्ञात वर्ष</string>
     <string name="sort_by">क्रमबद्ध करें</string>
-    <string name="sort_title">शीर्षक</string>
+    <string name="sort_title">टाइटल</string>
     <string name="sort_artist">कलाकार</string>
     <string name="sort_album">एलबम</string>
     <string name="sort_year">वर्ष</string>
@@ -65,7 +65,7 @@
     <string name="recently_played">हाल ही में चलाए गए</string>
     <string name="most_played">सबसे ज़्यादा चलाए गए</string>
     <string name="long_tracks">लंबे ट्रैक</string>
-    <string name="all_songs">सभी गाने</string>
+    <string name="all_songs">सभी गानें</string>
     <string name="tag_encoding">टैग एन्कोडिंग</string>
     <string name="encoding_auto">ऑटो</string>
     <string name="encoding_utf8">UTF-8</string>
@@ -77,7 +77,7 @@
     <string name="previous">पिछला</string>
     <string name="next">अगला</string>
     <string name="playback_channel">फ़ॉलबैक प्लेबैक</string>
-    <string name="folders_hierarchy">फ़ोल्डर</string>
+    <string name="folders_hierarchy">फ़ोल्डर्स</string>
     <string name="selected_count">%1$d चयनित</string>
     <string name="select_all">सभी का चयन करें</string>
     <string name="clear_selection">साफ़ करें</string>
@@ -91,9 +91,9 @@
     <string name="move_up">ऊपर बढ़ो</string>
     <string name="move_down">नीचे जाएँ</string>
     <string name="imported_count">आयातित %1$d का %2$d</string>
-    <string name="equalizer">तुल्यकारक</string>
+    <string name="equalizer">इक्वलाइज़र</string>
     <string name="eq_unavailable">इस डिवाइस पर इक्वलाइज़र उपलब्ध नहीं है</string>
-    <string name="eq_reset">रीसेट करें</string>
+    <string name="eq_reset">रीसेट</string>
     <string name="close">बंद करें</string>
     <string name="replaygain">ReplayGain</string>
     <string name="replaygain_hint">ReplayGain टैग का उपयोग करके शांत और तेज़ ट्रैक को समतल करें।</string>
@@ -109,5 +109,5 @@
     <string name="scan_failed">लाइब्रेरी स्कैन विफल रहा</string>
     <string name="sort_name">नाम</string>
     <string name="now_playing">अभी चल रहा है</string>
-    <string name="visualizer">विज़ुअलाइज़र</string>
+    <string name="visualizer">विजुअलाइजेशन</string>
 </resources>

@@ -16,12 +16,12 @@ struct TestLocale {
                                     libraryHeading: "Библиотека",
                                     visualizerTitle: "Визуализатор")
     static let spanish = TestLocale(language: "es", localeIdentifier: "es_ES",
-                                    tabTitles: ["Biblioteca", "Listas", "Configuración"],
+                                    tabTitles: ["Biblioteca", "Listas", "Ajustes"],
                                     libraryHeading: "Biblioteca",
-                                    visualizerTitle: "Visualizador")
+                                    visualizerTitle: "Visualización")
     static let chinese = TestLocale(language: "zh-Hans", localeIdentifier: "zh_CN",
-                                    tabTitles: ["音乐库", "播放列表", "设置"],
-                                    libraryHeading: "音乐库",
+                                    tabTitles: ["媒体库", "播放列表", "设置"],
+                                    libraryHeading: "媒体库",
                                     visualizerTitle: "可视化")
 }
 

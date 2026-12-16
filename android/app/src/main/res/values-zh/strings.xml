@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Pulse</string>
-    <string name="library">音乐库</string>
+    <string name="library">媒体库</string>
     <string name="playlists">播放列表</string>
     <string name="settings">设置</string>
     <string name="songs">歌曲</string>
     <string name="albums">专辑</string>
     <string name="search">搜索</string>
-    <string name="import_files">扫描库</string>
+    <string name="import_files">扫描媒体库</string>
     <string name="no_music">还没有音乐</string>
     <string name="no_music_hint">音乐是从您的手机和 SD 卡中读取的。</string>
     <string name="unknown_album">未知专辑</string>
@@ -33,7 +33,7 @@
     <string name="imported">导入%1$d曲目</string>
     <string name="nothing_imported">没有导入任何内容</string>
     <string name="playlist_default_name">播放列表%1$d</string>
-    <string name="scan_library">扫描库</string>
+    <string name="scan_library">扫描媒体库</string>
     <string name="scan_found">找到%1$d曲目</string>
     <string name="permission_needed">读取音乐需要存储访问权限</string>
     <string name="updates">更新</string>

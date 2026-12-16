@@ -7,7 +7,7 @@
     <string name="songs">Músicas</string>
     <string name="albums">Álbuns</string>
     <string name="search">Pesquisar</string>
-    <string name="import_files">Biblioteca de digitalização</string>
+    <string name="import_files">Escanear biblioteca</string>
     <string name="no_music">Ainda não há música</string>
     <string name="no_music_hint">A música é lida do seu telefone e cartão SD.</string>
     <string name="unknown_album">Álbum desconhecido</string>
@@ -33,7 +33,7 @@
     <string name="imported">Faixas %1$d importadas</string>
     <string name="nothing_imported">Nada foi importado</string>
     <string name="playlist_default_name">Lista de reprodução %1$d</string>
-    <string name="scan_library">Biblioteca de digitalização</string>
+    <string name="scan_library">Escanear biblioteca</string>
     <string name="scan_found">Encontradas %1$d faixas</string>
     <string name="permission_needed">O acesso ao armazenamento é necessário para ler música</string>
     <string name="updates">Atualizações</string>
@@ -109,5 +109,5 @@
     <string name="scan_failed">Falha na verificação da biblioteca</string>
     <string name="sort_name">Nome</string>
     <string name="now_playing">Reproduzindo agora</string>
-    <string name="visualizer">Visualizador</string>
+    <string name="visualizer">Visualização</string>
 </resources>

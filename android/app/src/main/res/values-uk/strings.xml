@@ -7,7 +7,7 @@
     <string name="songs">Пісні</string>
     <string name="albums">Альбоми</string>
     <string name="search">Пошук</string>
-    <string name="import_files">Бібліотека сканування</string>
+    <string name="import_files">Сканувати бібліотеку</string>
     <string name="no_music">Музики ще немає</string>
     <string name="no_music_hint">Музика читається з телефону та SD-карти.</string>
     <string name="unknown_album">Невідомий альбом</string>
@@ -33,7 +33,7 @@
     <string name="imported">Імпортовано %1$d треків</string>
     <string name="nothing_imported">Нічого не імпортували</string>
     <string name="playlist_default_name">Список відтворення %1$d</string>
-    <string name="scan_library">Бібліотека сканування</string>
+    <string name="scan_library">Сканувати бібліотеку</string>
     <string name="scan_found">Знайдено %1$d треків</string>
     <string name="permission_needed">Щоб читати музику, потрібен доступ до сховища</string>
     <string name="updates">Оновлення</string>
@@ -47,7 +47,7 @@
     <string name="install_permission">Дозвольте Pulse встановлювати оновлення</string>
     <string name="download_failed">Помилка завантаження</string>
     <string name="artists">Виконавці</string>
-    <string name="folders">Папки</string>
+    <string name="folders">Теки</string>
     <string name="genres">Жанри</string>
     <string name="years">Роки</string>
     <string name="unknown_artist">Невідомий виконавець</string>
@@ -77,7 +77,7 @@
     <string name="previous">Попередній</string>
     <string name="next">Далі</string>
     <string name="playback_channel">Резервне відтворення</string>
-    <string name="folders_hierarchy">Папки</string>
+    <string name="folders_hierarchy">Теки</string>
     <string name="selected_count">%1$d вибрано</string>
     <string name="select_all">Вибрати все</string>
     <string name="clear_selection">Очистити</string>
@@ -97,7 +97,7 @@
     <string name="close">Закрити</string>
     <string name="replaygain">ReplayGain</string>
     <string name="replaygain_hint">Вирівнює тихі та гучні треки за допомогою тегів ReplayGain.</string>
-    <string name="crossfade">Кроссфейд</string>
+    <string name="crossfade">Перехресне затухання</string>
     <string name="crossfade_hint">Зникає кінець композиції та зникає на наступній.</string>
     <string name="crossfade_seconds">%1$d с</string>
     <string name="all_files">Доступ до всіх файлів</string>
@@ -109,5 +109,5 @@
     <string name="scan_failed">Помилка сканування бібліотеки</string>
     <string name="sort_name">Назва</string>
     <string name="now_playing">Зараз відтворюється</string>
-    <string name="visualizer">Візуалізатор</string>
+    <string name="visualizer">Візуалізація</string>
 </resources>

@@ -3,11 +3,11 @@
     <string name="app_name">Pulse</string>
     <string name="library">Biblioteca</string>
     <string name="playlists">Listas</string>
-    <string name="settings">Configuración</string>
+    <string name="settings">Ajustes</string>
     <string name="songs">Canciones</string>
     <string name="albums">Álbumes</string>
     <string name="search">Buscar</string>
-    <string name="import_files">Biblioteca de escaneo</string>
+    <string name="import_files">Escanear biblioteca</string>
     <string name="no_music">Aún no hay música</string>
     <string name="no_music_hint">La música se lee desde su teléfono y tarjeta SD.</string>
     <string name="unknown_album">Álbum desconocido</string>
@@ -33,7 +33,7 @@
     <string name="imported">Pistas %1$d importadas</string>
     <string name="nothing_imported">No se importó nada</string>
     <string name="playlist_default_name">Lista de reproducción %1$d</string>
-    <string name="scan_library">Biblioteca de escaneo</string>
+    <string name="scan_library">Escanear biblioteca</string>
     <string name="scan_found">Encontradas %1$d pistas</string>
     <string name="permission_needed">Se requiere acceso al almacenamiento para leer música.</string>
     <string name="updates">Actualizaciones</string>
@@ -84,7 +84,7 @@
     <string name="add_selected_to_playlist">Agregar a la lista de reproducción</string>
     <string name="play_selected">Reproducir</string>
     <string name="queue">Cola</string>
-    <string name="queue_empty">La cola está vacía.</string>
+    <string name="queue_empty">La cola está vacía</string>
     <string name="rename">Cambiar nombre</string>
     <string name="delete">Eliminar</string>
     <string name="import_playlist">Importar .m3u</string>
@@ -93,11 +93,11 @@
     <string name="imported_count">Importado %1$d de %2$d</string>
     <string name="equalizer">Ecualizador</string>
     <string name="eq_unavailable">El ecualizador no está disponible en este dispositivo</string>
-    <string name="eq_reset">Reiniciar</string>
+    <string name="eq_reset">Restablecer</string>
     <string name="close">Cerrar</string>
     <string name="replaygain">ReplayGain</string>
     <string name="replaygain_hint">Nivela pistas silenciosas y ruidosas usando etiquetas ReplayGain.</string>
-    <string name="crossfade">Fundido cruzado</string>
+    <string name="crossfade">Crossfade</string>
     <string name="crossfade_hint">Se desvanece al final de una pista y se desvanece en la siguiente.</string>
     <string name="crossfade_seconds">%1$ds</string>
     <string name="all_files">Acceso a todos los archivos</string>
@@ -109,5 +109,5 @@
     <string name="scan_failed">Falló el escaneo de la biblioteca</string>
     <string name="sort_name">Nombre</string>
     <string name="now_playing">Reproduciendo</string>
-    <string name="visualizer">Visualizador</string>
+    <string name="visualizer">Visualización</string>
 </resources>

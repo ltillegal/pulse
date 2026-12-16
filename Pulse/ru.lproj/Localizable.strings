@@ -12,7 +12,7 @@
 "Nothing was imported." = "Ничего не импортировано.";
 "Unknown album" = "Без альбома";
 "%lld tracks" = "Треков: %lld";
-"Play" = "Играть";
+"Play" = "Воспроизвести";
 "Add to playlist" = "В плейлист";
 "No playlists yet" = "Пока нет плейлистов";
 "Create playlists to collect tracks." = "Создай плейлист, чтобы собирать треки.";
@@ -20,7 +20,7 @@
 "Playlist name" = "Название плейлиста";
 "Create" = "Создать";
 "Cancel" = "Отмена";
-"Play all" = "Играть всё";
+"Play all" = "Воспроизвести всё";
 "Remove" = "Убрать";
 "Empty playlist" = "Пустой плейлист";
 "Add tracks from the library." = "Добавь треки из библиотеки.";
@@ -54,11 +54,11 @@
 "Preset" = "Пресет";
 "Reset" = "Сброс";
 "Bands" = "Полосы";
-"Flat" = "Плоский";
+"Flat" = "Плоско";
 "Bass" = "Бас";
 "Vocal" = "Вокал";
 "Rock" = "Рок";
 "Electronic" = "Электроника";
-"Visualizer" = "Визуализатор";
+"Visualizer" = "Визуализация";
 "Done" = "Готово";
 "Levels quiet and loud tracks using ReplayGain tags. Fades out the end of a track and fades in the next one." = "Выравнивает громкость по тегам ReplayGain. Плавно затухает в конце трека и нарастает в начале следующего.";

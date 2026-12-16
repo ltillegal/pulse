@@ -4,7 +4,7 @@
     <string name="library">Biblioteka</string>
     <string name="playlists">Playlisty</string>
     <string name="settings">Ustawienia</string>
-    <string name="songs">Piosenki</string>
+    <string name="songs">Utwory</string>
     <string name="albums">Albumy</string>
     <string name="search">Szukaj</string>
     <string name="import_files">Skanuj bibliotekę</string>
@@ -28,7 +28,7 @@
     <string name="system">System</string>
     <string name="storage">Pamięć</string>
     <string name="tracks">Utwory</string>
-    <string name="about">O aplikacji</string>
+    <string name="about">O programie</string>
     <string name="version">Wersja</string>
     <string name="imported">Zaimportowano %1$d utworów</string>
     <string name="nothing_imported">Nic nie było importowane</string>
@@ -54,18 +54,18 @@
     <string name="unknown_genre">Nieznany gatunek</string>
     <string name="unknown_year">Nieznany rok</string>
     <string name="sort_by">Sortuj według</string>
-    <string name="sort_title">Tytuł</string>
+    <string name="sort_title">Nazwa</string>
     <string name="sort_artist">Wykonawca</string>
     <string name="sort_album">Album</string>
     <string name="sort_year">Rok</string>
     <string name="sort_duration">Czas trwania</string>
-    <string name="sort_added">Data dodana</string>
+    <string name="sort_added">Data dodania</string>
     <string name="smart_lists">Inteligentne listy</string>
     <string name="recently_added">Niedawno dodane</string>
     <string name="recently_played">Ostatnio odtwarzane</string>
     <string name="most_played">Najczęściej odtwarzane</string>
     <string name="long_tracks">Długie utwory</string>
-    <string name="all_songs">Wszystkie piosenki</string>
+    <string name="all_songs">Wszystkie utwory</string>
     <string name="tag_encoding">Kodowanie tagów</string>
     <string name="encoding_auto">Automat</string>
     <string name="encoding_utf8">UTF-8</string>
@@ -97,7 +97,7 @@
     <string name="close">Zamknij</string>
     <string name="replaygain">ReplayGain</string>
     <string name="replaygain_hint">Wyrównuje ciche i głośne ścieżki za pomocą tagów ReplayGain.</string>
-    <string name="crossfade">Crossfade</string>
+    <string name="crossfade">Przejście</string>
     <string name="crossfade_hint">Zanika na końcu ścieżki i zanika w następnej.</string>
     <string name="crossfade_seconds">%1$d s</string>
     <string name="all_files">Dostęp do wszystkich plików</string>
@@ -109,5 +109,5 @@
     <string name="scan_failed">Skanowanie biblioteki nie powiodło się</string>
     <string name="sort_name">Nazwa</string>
     <string name="now_playing">Teraz odtwarzane</string>
-    <string name="visualizer">Wizualizator</string>
+    <string name="visualizer">Wizualizacja</string>
 </resources>
