@@ -108,4 +108,6 @@
     <string name="sd_card">SD-карта</string>
     <string name="scan_failed">Не удалось просканировать библиотеку</string>
     <string name="sort_name">Название</string>
+    <string name="now_playing">Сейчас играет</string>
+    <string name="visualizer">Визуализатор</string>
 </resources>

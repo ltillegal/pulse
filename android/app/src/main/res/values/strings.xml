@@ -108,4 +108,6 @@
     <string name="sd_card">SD card</string>
     <string name="scan_failed">Library scan failed</string>
     <string name="sort_name">Name</string>
+    <string name="now_playing">Now playing</string>
+    <string name="visualizer">Visualizer</string>
 </resources>

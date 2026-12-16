@@ -108,4 +108,6 @@
     <string name="sd_card">کارت SD</string>
     <string name="scan_failed">اسکن کتابخانه ناموفق بود</string>
     <string name="sort_name">نام</string>
+    <string name="now_playing">در حال پخش</string>
+    <string name="visualizer">نمایشگر</string>
 </resources>

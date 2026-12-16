@@ -4,54 +4,68 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.QueueMusic
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.filled.Equalizer
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.SubcomposeAsyncImage
 import com.ludens.pulse.R
 import com.ludens.pulse.playback.PlaybackViewModel
 import com.ludens.pulse.ui.theme.Palette
 
+/// Poweramp-style now-playing screen: blurred cover backdrop, large elevated art,
+/// accent transport controls, action chips and a slim "up next" line.
 @Composable
 fun PlayerOverlay(
     player: PlaybackViewModel,
@@ -59,182 +73,284 @@ fun PlayerOverlay(
     onClose: () -> Unit,
     onOpenQueue: () -> Unit = {}
 ) {
+    var showEqualizer by remember { mutableStateOf(false) }
+    var spectrumShown by rememberSaveable { mutableStateOf(false) }
+    val analyserActive by Spectrum.active.collectAsStateWithLifecycle()
+    val showSpectrum = spectrumShown && analyserActive
+    val track = player.current
+
     Box(
         Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(palette.bg, palette.bgBottom)))
     ) {
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp).systemBarsPadding()) {
-            item {
+        track?.artworkUri?.let { uri ->
+            SubcomposeAsyncImage(
+                model = uri,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = 0.24f,
+                modifier = Modifier.fillMaxSize().blur(46.dp)
+            )
+        }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            palette.bg.copy(alpha = 0.64f),
+                            palette.bg.copy(alpha = 0.9f),
+                            palette.bgBottom
+                        )
+                    )
+                )
+        )
+
+        BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
+            val artSize = minOf(maxHeight - 376.dp, maxWidth - 40.dp).coerceIn(120.dp, 320.dp)
+
+            Column(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Row(
                     Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onOpenQueue) {
-                            Icon(Icons.Filled.QueueMusic, contentDescription = stringResource(R.string.queue), tint = palette.textDim)
-                        }
-                        var showEqualizer by remember { mutableStateOf(false) }
-                        IconButton(onClick = { showEqualizer = true }) {
-                            Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.equalizer), tint = palette.textDim)
-                        }
-                        if (showEqualizer) {
-                            androidx.compose.material3.AlertDialog(
-                                onDismissRequest = { showEqualizer = false },
-                                title = { Text(stringResource(R.string.equalizer)) },
-                                text = { EqualizerPanel(palette) },
-                                confirmButton = {
-                                    TextButton(onClick = { showEqualizer = false }) { Text(stringResource(R.string.close)) }
-                                }
-                            )
-                        }
-                    }
-                    IconButton(onClick = onClose) {
-                        Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = palette.text)
-                    }
+                    RoundIconButton(
+                        icon = Icons.Filled.KeyboardArrowDown,
+                        contentDescription = stringResource(R.string.close),
+                        palette = palette,
+                        tint = palette.text,
+                        onClick = onClose,
+                        iconSize = 30.dp
+                    )
+                    Text(
+                        stringResource(R.string.now_playing).uppercase(),
+                        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 2.sp),
+                        color = palette.textDim,
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center
+                    )
+                    RoundIconButton(
+                        icon = Icons.Filled.QueueMusic,
+                        contentDescription = stringResource(R.string.queue),
+                        palette = palette,
+                        tint = palette.text,
+                        onClick = onOpenQueue
+                    )
                 }
-            }
 
-            item {
-                var posterSpectrum by rememberSaveable { mutableStateOf(false) }
-                val analyserActive by Spectrum.active.collectAsStateWithLifecycle()
-                val showSpectrum = posterSpectrum && analyserActive
-
+                val artShape = RoundedCornerShape(22.dp)
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { posterSpectrum = !posterSpectrum },
+                        .padding(top = 10.dp)
+                        .size(artSize)
+                        .shadow(28.dp, artShape, clip = false)
+                        .clip(artShape)
+                        .background(palette.panel.copy(alpha = 0.6f))
+                        .clickable { spectrumShown = !spectrumShown },
                     contentAlignment = Alignment.Center
                 ) {
                     if (showSpectrum) {
-                        Box(
-                            modifier = Modifier
-                                .size(240.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(palette.panel.copy(alpha = 0.55f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            SpectrumBars(palette, Modifier.padding(horizontal = 10.dp).height(170.dp))
-                        }
+                        SpectrumBars(
+                            palette,
+                            Modifier.padding(horizontal = 16.dp, vertical = 36.dp).height(artSize * 0.6f)
+                        )
                     } else {
-                        Artwork(uri = player.current?.artworkUri, size = 240.dp, corner = 16.dp)
+                        Artwork(uri = track?.artworkUri, size = artSize, corner = 22.dp)
                     }
-
-                    // Small hint that the poster is tappable.
                     Icon(
                         imageVector = Icons.Filled.Equalizer,
                         contentDescription = null,
-                        tint = palette.textDim.copy(alpha = 0.6f),
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(14.dp)
-                            .size(18.dp)
+                        tint = if (showSpectrum) palette.accent else palette.textDim.copy(alpha = 0.65f),
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(14.dp).size(20.dp)
                     )
                 }
-            }
 
-            item {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
+                Text(
+                    track?.title.orEmpty(),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 24.sp),
+                    color = palette.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    track?.subtitle.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.textDim,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(Modifier.height(10.dp))
+                Slider(
+                    value = player.progress,
+                    onValueChange = { player.seekTo(it) },
+                    colors = SliderDefaults.colors(
+                        thumbColor = palette.accent,
+                        activeTrackColor = palette.accent,
+                        inactiveTrackColor = palette.panelLine.copy(alpha = 0.55f)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                    Text(formatDuration(player.positionMs), color = palette.textDim, style = MaterialTheme.typography.labelSmall)
+                    Spacer(Modifier.weight(1f))
                     Text(
-                        player.current?.title.orEmpty(),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = palette.text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        player.current?.subtitle.orEmpty(),
-                        style = MaterialTheme.typography.bodyMedium,
+                        "-" + formatDuration((player.durationMs - player.positionMs).coerceAtLeast(0)),
                         color = palette.textDim,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    Spacer(Modifier.height(10.dp))
-
-                    Slider(
-                        value = player.progress,
-                        onValueChange = { player.seekTo(it) },
-                        colors = SliderDefaults.colors(
-                            thumbColor = palette.accent,
-                            activeTrackColor = palette.accent,
-                            inactiveTrackColor = palette.panelLine
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Row(Modifier.fillMaxWidth()) {
-                        Text(formatDuration(player.positionMs), color = palette.textDim, style = MaterialTheme.typography.labelSmall)
-                        Spacer(Modifier.weight(1f))
-                        Text(
-                            "-" + formatDuration((player.durationMs - player.positionMs).coerceAtLeast(0)),
-                            color = palette.textDim,
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
-
-                    Spacer(Modifier.height(10.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(onClick = { player.previous() }) {
-                            Icon(Icons.Filled.SkipPrevious, contentDescription = null, tint = palette.text, modifier = Modifier.size(32.dp))
-                        }
-                        Spacer(Modifier.size(18.dp))
-                        FilledIconButton(onClick = { player.toggle() }, modifier = Modifier.size(72.dp)) {
-                            Icon(
-                                if (player.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                contentDescription = null,
-                                modifier = Modifier.size(34.dp)
-                            )
-                        }
-                        Spacer(Modifier.size(18.dp))
-                        IconButton(onClick = { player.next() }) {
-                            Icon(Icons.Filled.SkipNext, contentDescription = null, tint = palette.text, modifier = Modifier.size(32.dp))
-                        }
-                    }
-
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        stringResource(R.string.up_next),
-                        color = palette.textDim,
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Start
+                        style = MaterialTheme.typography.labelSmall
                     )
                 }
-            }
 
-            itemsIndexed(player.queue, key = { _, track -> track.id }) { index, track ->
+                Spacer(Modifier.height(6.dp))
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { player.play(player.queue, index) }
-                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        "${index + 1}",
-                        color = if (index == player.index) palette.accent else palette.textDim,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.size(24.dp)
+                    IconButton(onClick = { player.previous() }, modifier = Modifier.size(64.dp)) {
+                        Icon(Icons.Filled.SkipPrevious, contentDescription = null, tint = palette.text, modifier = Modifier.size(40.dp))
+                    }
+                    Spacer(Modifier.size(20.dp))
+                    FilledIconButton(
+                        onClick = { player.toggle() },
+                        modifier = Modifier.size(76.dp),
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = palette.accent,
+                            contentColor = palette.bg
+                        )
+                    ) {
+                        Icon(
+                            if (player.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(38.dp)
+                        )
+                    }
+                    Spacer(Modifier.size(20.dp))
+                    IconButton(onClick = { player.next() }, modifier = Modifier.size(64.dp)) {
+                        Icon(Icons.Filled.SkipNext, contentDescription = null, tint = palette.text, modifier = Modifier.size(40.dp))
+                    }
+                }
+
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PlayerChip(
+                        label = stringResource(R.string.queue),
+                        icon = Icons.Filled.QueueMusic,
+                        active = false,
+                        palette = palette,
+                        onClick = onOpenQueue
                     )
-                    Text(
-                        track.title,
-                        color = if (index == player.index) palette.accent else palette.text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                    PlayerChip(
+                        label = stringResource(R.string.equalizer),
+                        icon = Icons.Filled.Tune,
+                        active = false,
+                        palette = palette,
+                        onClick = { showEqualizer = true }
                     )
-                    Text(formatDuration(track.durationMs), color = palette.textDim, style = MaterialTheme.typography.labelSmall)
+                    PlayerChip(
+                        label = stringResource(R.string.visualizer),
+                        icon = Icons.Filled.Equalizer,
+                        active = showSpectrum,
+                        palette = palette,
+                        onClick = { spectrumShown = !spectrumShown }
+                    )
+                }
+
+                Spacer(Modifier.weight(1f))
+
+                val next = player.queue.getOrNull(player.index + 1)
+                if (next != null) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            stringResource(R.string.up_next) + " · ",
+                            color = palette.textDim,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        Text(
+                            next.title,
+                            color = palette.text,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
+        }
+    }
 
-            item { Spacer(Modifier.height(24.dp)) }
+    if (showEqualizer) {
+        AlertDialog(
+            onDismissRequest = { showEqualizer = false },
+            title = { Text(stringResource(R.string.equalizer)) },
+            text = { EqualizerPanel(palette) },
+            confirmButton = {
+                TextButton(onClick = { showEqualizer = false }) { Text(stringResource(R.string.close)) }
+            }
+        )
+    }
+}
+
+@Composable
+private fun RoundIconButton(
+    icon: ImageVector,
+    contentDescription: String?,
+    palette: Palette,
+    tint: Color,
+    onClick: () -> Unit,
+    iconSize: Dp = 24.dp
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = palette.panel.copy(alpha = 0.55f),
+        contentColor = tint,
+        modifier = Modifier.size(44.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(iconSize))
+        }
+    }
+}
+
+@Composable
+private fun PlayerChip(
+    label: String,
+    icon: ImageVector,
+    active: Boolean,
+    palette: Palette,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = if (active) palette.accent.copy(alpha = 0.20f) else palette.panel.copy(alpha = 0.55f),
+        contentColor = if (active) palette.accent else palette.text
+    ) {
+        Row(
+            Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Icon(icon, contentDescription = null, tint = if (active) palette.accent else palette.textDim, modifier = Modifier.size(16.dp))
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (active) palette.accent else palette.text,
+                maxLines = 1,
+                softWrap = false
+            )
         }
     }
 }
