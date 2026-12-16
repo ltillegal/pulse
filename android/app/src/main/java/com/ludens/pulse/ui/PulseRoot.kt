@@ -143,6 +143,8 @@ fun PulseRoot() {
                 }
             }
 
+            UpdatePrompt()
+
             if (showPlayer && player.hasTrack) {
                 if (showQueue) {
                     QueueOverlay(player = player, palette = palette, onClose = { showQueue = false })

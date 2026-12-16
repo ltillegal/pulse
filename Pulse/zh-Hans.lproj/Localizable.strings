@@ -62,3 +62,12 @@
 "Visualizer" = "可视化";
 "Done" = "完成";
 "Levels quiet and loud tracks using ReplayGain tags. Fades out the end of a track and fades in the next one." = "使用 ReplayGain 标签调节安静和响亮的轨道。淡出曲目末尾并淡入下一首。";
+"Updates" = "更新";
+"Check for updates" = "检查更新";
+"Checking…" = "正在检查...";
+"You are up to date" = "您是最新的";
+"Update" = "更新";
+"Update check failed" = "更新检查失败";
+"Update available: %@" = "可用更新：%@";
+"Later" = "稍后";
+"Download the new version in Safari, then install it with AltStore, LiveContainer or Files." = "在 Safari 中下载新版本，然后用 AltStore、LiveContainer 或“文件”安装。";

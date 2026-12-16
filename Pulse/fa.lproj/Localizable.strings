@@ -62,3 +62,12 @@
 "Visualizer" = "نمایشگر";
 "Done" = "انجام شد";
 "Levels quiet and loud tracks using ReplayGain tags. Fades out the end of a track and fades in the next one." = "بلندی و آرامی آهنگ‌ها را با برچسب‌های ReplayGain هم‌سطح می‌کند. پایان آهنگ محو و شروع آهنگ بعدی کم‌کم زیاد می‌شود.";
+"Updates" = "به‌روزرسانی‌ها";
+"Check for updates" = "بررسی به‌روزرسانی";
+"Checking…" = "در حال بررسی…";
+"You are up to date" = "نسخهٔ شما به‌روز است";
+"Update" = "به‌روزرسانی";
+"Update check failed" = "بررسی به‌روزرسانی ناموفق بود";
+"Update available: %@" = "به‌روزرسانی موجود است: %@";
+"Later" = "بعداً";
+"Download the new version in Safari, then install it with AltStore, LiveContainer or Files." = "نسخهٔ جدید را در Safari دانلود کنید و سپس آن را با AltStore، LiveContainer یا Files نصب کنید.";

@@ -110,4 +110,6 @@
     <string name="sort_name">名称</string>
     <string name="now_playing">正在播放</string>
     <string name="visualizer">可视化</string>
+    <string name="update_later">稍后</string>
+    <string name="update_dialog_hint">有可用更新。将下载并安装 APK。</string>
 </resources>

@@ -67,6 +67,7 @@ struct PulseApp: App {
     @StateObject private var audio: AudioSettings
     @StateObject private var spectrum: SpectrumStore
     @StateObject private var player: PlayerEngine
+    @StateObject private var update: UpdateCenter
 
     private let container: ModelContainer
 
@@ -76,6 +77,7 @@ struct PulseApp: App {
         _audio = StateObject(wrappedValue: audioSettings)
         _spectrum = StateObject(wrappedValue: spectrumStore)
         _player = StateObject(wrappedValue: PlayerEngine(settings: audioSettings, spectrum: spectrumStore))
+        _update = StateObject(wrappedValue: UpdateCenter())
 
         let inMemory = ProcessInfo.processInfo.arguments.contains("-ui-testing")
         let configuration = ModelConfiguration(isStoredInMemoryOnly: inMemory)
@@ -172,6 +174,7 @@ struct PulseApp: App {
                 .environmentObject(audio)
                 .environmentObject(spectrum)
                 .environmentObject(player)
+                .environmentObject(update)
         }
         .modelContainer(container)
     }

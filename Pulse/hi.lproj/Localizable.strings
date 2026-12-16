@@ -62,3 +62,12 @@
 "Visualizer" = "विजुअलाइजेशन";
 "Done" = "हो गया";
 "Levels quiet and loud tracks using ReplayGain tags. Fades out the end of a track and fades in the next one." = "ReplayGain टैग का उपयोग करके शांत और तेज़ ट्रैक को समतल करें। एक ट्रैक का अंत फीका पड़ जाता है और अगले ट्रैक का अंत फीका पड़ जाता है।";
+"Updates" = "अद्यतन";
+"Check for updates" = "अपडेट के लिए जांचें";
+"Checking…" = "जाँच हो रही है...";
+"You are up to date" = "आप नवीनतम संस्करण पर हैं";
+"Update" = "अद्यतन करें";
+"Update check failed" = "अद्यतन जांच विफल रही";
+"Update available: %@" = "अद्यतन उपलब्ध: %@";
+"Later" = "बाद में";
+"Download the new version in Safari, then install it with AltStore, LiveContainer or Files." = "Safari में नया संस्करण डाउनलोड करें, फिर उसे AltStore, LiveContainer या Files से इंस्टॉल करें।";

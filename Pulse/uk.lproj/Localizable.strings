@@ -62,3 +62,12 @@
 "Visualizer" = "Візуалізація";
 "Done" = "Готово";
 "Levels quiet and loud tracks using ReplayGain tags. Fades out the end of a track and fades in the next one." = "Вирівнює тихі та гучні треки за допомогою тегів ReplayGain. Зникає кінець композиції та зникає на наступній.";
+"Updates" = "Оновлення";
+"Check for updates" = "Перевірте наявність оновлень";
+"Checking…" = "Перевірка…";
+"You are up to date" = "У вас найновіша версія";
+"Update" = "Оновити";
+"Update check failed" = "Не вдалося перевірити оновлення";
+"Update available: %@" = "Доступне оновлення: %@";
+"Later" = "Пізніше";
+"Download the new version in Safari, then install it with AltStore, LiveContainer or Files." = "Завантажте нову версію в Safari, а потім встановіть її через AltStore, LiveContainer або «Файли».";

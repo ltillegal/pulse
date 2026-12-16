@@ -5,6 +5,8 @@ struct SettingsView: View {
     @EnvironmentObject private var themeStore: ThemeStore
     @EnvironmentObject private var language: LanguageStore
     @EnvironmentObject private var audio: AudioSettings
+    @EnvironmentObject private var update: UpdateCenter
+    @Environment(\.openURL) private var openURL
 
     @Query private var tracks: [Track]
     @Query private var playlists: [Playlist]
@@ -104,6 +106,37 @@ struct SettingsView: View {
                 .listRowBackground(theme.panel.opacity(0.35))
 
                 Section {
+                    if let status = updateStatus {
+                        Text(status)
+                            .font(.caption)
+                            .foregroundStyle(theme.textDim)
+                            .accessibilityIdentifier("updateStatus")
+                    }
+                    if case .available(let info) = update.state {
+                        Button {
+                            if let url = URL(string: info.ipaUrl) { openURL(url) }
+                        } label: {
+                            Text(L10n.t("Update"))
+                        }
+                        .accessibilityIdentifier("updateButton")
+                    } else {
+                        Button {
+                            Task { await update.check(force: true) }
+                        } label: {
+                            Text(L10n.t("Check for updates"))
+                        }
+                        .disabled(updateChecking)
+                        .accessibilityIdentifier("checkUpdatesButton")
+                    }
+                } header: {
+                    Text(L10n.t("Updates"))
+                } footer: {
+                    Text(L10n.t("Download the new version in Safari, then install it with AltStore, LiveContainer or Files."))
+                        .foregroundStyle(theme.textDim)
+                }
+                .listRowBackground(theme.panel.opacity(0.35))
+
+                Section {
                     LabeledContent {
                         Text(version)
                     } label: {
@@ -164,5 +197,25 @@ struct SettingsView: View {
         let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
         return "\(short) (\(build))"
+    }
+
+    private var updateStatus: String? {
+        switch update.state {
+        case .available(let info):
+            return L10n.t("Update available: %@", info.versionName)
+        case .upToDate:
+            return L10n.t("You are up to date")
+        case .checking:
+            return L10n.t("Checking…")
+        case .failed:
+            return L10n.t("Update check failed")
+        case .unknown:
+            return nil
+        }
+    }
+
+    private var updateChecking: Bool {
+        if case .checking = update.state { return true }
+        return false
     }
 }

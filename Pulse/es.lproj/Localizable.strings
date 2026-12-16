@@ -62,3 +62,12 @@
 "Visualizer" = "Visualización";
 "Done" = "Listo";
 "Levels quiet and loud tracks using ReplayGain tags. Fades out the end of a track and fades in the next one." = "Nivela pistas silenciosas y ruidosas usando etiquetas ReplayGain. Se desvanece al final de una pista y se desvanece en la siguiente.";
+"Updates" = "Actualizaciones";
+"Check for updates" = "Buscar actualizaciones";
+"Checking…" = "Comprobando…";
+"You are up to date" = "Estás al día";
+"Update" = "Actualizar";
+"Update check failed" = "Error en la comprobación de actualización";
+"Update available: %@" = "Actualización disponible: %@";
+"Later" = "Más tarde";
+"Download the new version in Safari, then install it with AltStore, LiveContainer or Files." = "Descarga la nueva versión en Safari y luego instálala con AltStore, LiveContainer o Archivos.";

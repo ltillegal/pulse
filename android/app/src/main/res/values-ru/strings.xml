@@ -110,4 +110,6 @@
     <string name="sort_name">Название</string>
     <string name="now_playing">Сейчас играет</string>
     <string name="visualizer">Визуализация</string>
+    <string name="update_later">Позже</string>
+    <string name="update_dialog_hint">Доступно обновление. APK будет скачан и установлен.</string>
 </resources>

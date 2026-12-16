@@ -17,6 +17,7 @@ control it from the lock screen, collect playlists. Seven colour themes ported f
 - **Track deletion** — from the context menu with confirmation; shared CUE files are kept.
 - **Themes** — Blue, Dark, Light, Magenta, Green, Red, Orange (same palettes as LudensScope).
 - **Languages** — English, Russian, Persian (RTL), Spanish, Portuguese, Chinese, Polish, Ukrainian and Hindi, switchable in Settings.
+- **Updates** — both platforms check for a newer build automatically. Android shows a one-tap update prompt (also in Settings → Updates); iOS shows it in Settings and the Update button opens the new IPA for AltStore / LiveContainer / Files.
 
 ## Requirements
 
@@ -120,10 +121,19 @@ cd android && ./scripts/bump-version.sh 1.9.2
 
 ### Updates
 
-The app checks `https://raw.githubusercontent.com/ltillegal/pulse-builds/main/latest.json`
-on launch (and from Settings → Updates). If a newer `versionCode` is published, the
-**Update** button downloads the APK and opens the system installer. Builds live in the
-public [pulse-builds](https://github.com/ltillegal/pulse-builds) repository; the source stays private.
+Both apps check `https://raw.githubusercontent.com/ltillegal/pulse-builds/main/latest.json`
+on launch and on resume (at most once per 6 hours), and from Settings → Updates.
+
+- **Android** — if a newer `versionCode` is published, a prompt shows the new version and
+  notes; **Update** downloads the APK, verifies its SHA-256 and signing certificate, and opens
+  the system installer. Without the install permission the prompt sends you to the system
+  toggle first.
+- **iOS** — the same manifest has an `ios` section (`versionCode` is the build number).
+  **Update** opens the IPA download in Safari; install it from Files with AltStore,
+  LiveContainer or Sideloadly. iOS does not allow an app to replace itself.
+
+Builds live in the public [pulse-builds](https://github.com/ltillegal/pulse-builds)
+repository; the source is [ltillegal/pulse](https://github.com/ltillegal/pulse).
 
 | Library | Player | Themes |
 |---|---|---|

@@ -110,4 +110,6 @@
     <string name="sort_name">नाम</string>
     <string name="now_playing">अभी चल रहा है</string>
     <string name="visualizer">विजुअलाइजेशन</string>
+    <string name="update_later">बाद में</string>
+    <string name="update_dialog_hint">एक अपडेट उपलब्ध है। APK डाउनलोड और इंस्टॉल किया जाएगा।</string>
 </resources>

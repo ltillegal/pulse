@@ -139,6 +139,16 @@ class PulseUITests: XCTestCase {
         XCTAssertTrue(app.sliders["eqSlider-4"].exists)
     }
 
+    func testUpdatesSection() throws {
+        XCTAssertTrue(app.navigationBars[l10n.libraryHeading].waitForExistence(timeout: 20))
+        app.tabBars.buttons.element(boundBy: 2).tap()
+
+        let check = app.buttons["checkUpdatesButton"]
+        let update = app.buttons["updateButton"]
+        for _ in 0..<8 where !check.exists && !update.exists { app.swipeUp() }
+        XCTAssertTrue(check.waitForExistence(timeout: 5) || update.exists, "updates section is missing")
+    }
+
     func testThemesAreSelectable() throws {
         XCTAssertTrue(app.navigationBars[l10n.libraryHeading].waitForExistence(timeout: 20))
         app.tabBars.buttons.element(boundBy: 2).tap()

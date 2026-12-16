@@ -110,4 +110,6 @@
     <string name="sort_name">Nome</string>
     <string name="now_playing">Reproduzindo agora</string>
     <string name="visualizer">Visualização</string>
+    <string name="update_later">Mais tarde</string>
+    <string name="update_dialog_hint">Há uma atualização disponível. O APK será baixado e instalado.</string>
 </resources>

@@ -28,6 +28,9 @@ data class UpdateInfo(
 /// Checks a small public manifest and installs the APK it points to.
 object UpdateCenter {
     private const val ENDPOINT = "https://raw.githubusercontent.com/ltillegal/pulse-builds/main/latest.json"
+    private const val CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
+
+    private var lastCheckAt = 0L
 
     sealed interface State {
         data object Unknown : State
@@ -43,6 +46,9 @@ object UpdateCenter {
 
     suspend fun check(force: Boolean = false) {
         if (!force && _state.value is State.Available) return
+        val now = System.currentTimeMillis()
+        if (!force && lastCheckAt != 0L && now - lastCheckAt < CHECK_INTERVAL_MS) return
+        lastCheckAt = now
         _state.value = State.Checking
         val info = runCatching { fetchLatest() }.getOrNull()
         _state.value = when {

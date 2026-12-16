@@ -4,6 +4,8 @@ struct RootView: View {
     @Environment(\.modelContext) private var context
     @EnvironmentObject private var player: PlayerEngine
     @EnvironmentObject private var themeStore: ThemeStore
+    @EnvironmentObject private var update: UpdateCenter
+    @Environment(\.openURL) private var openURL
 
     @State private var tab = RootView.initialTab
 
@@ -15,8 +17,23 @@ struct RootView: View {
         return 0
     }
     @State private var showingPlayer = false
+    @State private var dismissedUpdate: String?
 
     private var theme: Palette { themeStore.theme.palette }
+
+    private var availableUpdate: UpdateInfo? {
+        if case .available(let info) = update.state { return info }
+        return nil
+    }
+
+    private var updateAlertPresented: Binding<Bool> {
+        Binding(
+            get: { availableUpdate != nil && dismissedUpdate != availableUpdate?.versionName },
+            set: { presented in
+                if !presented { dismissedUpdate = availableUpdate?.versionName }
+            }
+        )
+    }
 
     var body: some View {
         TabView(selection: $tab) {
@@ -66,5 +83,25 @@ struct RootView: View {
         .sheet(isPresented: $showingPlayer) {
             PlayerView()
         }
+        .task {
+            await update.check()
+        }
+        .alert(L10n.t("Update available: %@", availableUpdate?.versionName ?? ""), isPresented: updateAlertPresented) {
+            Button(L10n.t("Update")) {
+                if let info = availableUpdate, let url = URL(string: info.ipaUrl) { openURL(url) }
+                dismissedUpdate = availableUpdate?.versionName
+            }
+            Button(L10n.t("Later"), role: .cancel) {}
+        } message: {
+            Text(updateMessage)
+        }
+    }
+
+    private var updateMessage: String {
+        let hint = L10n.t("Download the new version in Safari, then install it with AltStore, LiveContainer or Files.")
+        if let notes = availableUpdate?.notes, !notes.isEmpty {
+            return notes + "\n\n" + hint
+        }
+        return hint
     }
 }
