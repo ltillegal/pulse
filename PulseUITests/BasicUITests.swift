@@ -97,6 +97,10 @@ class PulseUITests: XCTestCase {
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 10))
         search.tap()
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 3) {
+            search.tap()
+            _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
+        }
         search.typeText("Part")
 
         let track = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Part One")).firstMatch
@@ -138,6 +142,8 @@ class PulseUITests: XCTestCase {
     func testThemesAreSelectable() throws {
         XCTAssertTrue(app.navigationBars[l10n.libraryHeading].waitForExistence(timeout: 20))
         app.tabBars.buttons.element(boundBy: 2).tap()
+        // Make sure the settings list is at the top before looking for the theme grid.
+        for _ in 0..<2 { app.swipeDown() }
 
         let theme = app.buttons["theme-green"]
         var attempt = 0
