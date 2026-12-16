@@ -15,7 +15,7 @@ struct SpectrumWaveView: View {
             guard size.width > 0, size.height > 0 else { return }
             drawGrid(context, size)
             if store.active, !store.bars.isEmpty {
-                if let index = profileIndex, index >= 0, index < GenreProfiles.names.count {
+                if let index = profileIndex, index >= 0, index < GenreProfiles.names.count, store.anchorDb > -80 {
                     drawGenreCorridor(context, size, index: index)
                 }
                 drawLiveWave(context, size)
@@ -68,9 +68,9 @@ struct SpectrumWaveView: View {
         let medianCurve = GenreProfiles.median[index]
         let lowCurve = GenreProfiles.low[index]
         let highCurve = GenreProfiles.high[index]
-        // Static reference corridor: shape and vertical position do not follow
-        // the live level (LudensScope GENRES style).
-        let anchor = -33.0
+        // LudensScope GENRES behaviour: anchor the corridor to the live mean
+        // over 100 Hz - 10 kHz so the live curve sits inside it.
+        let anchor = Double(store.anchorDb)
 
         var lowPoints: [CGPoint] = []
         var highPoints: [CGPoint] = []

@@ -14,7 +14,7 @@ control it from the lock screen, collect playlists. Seven colour themes ported f
   (default on) shows the album cover as a semi-transparent layer behind the wave, and without
   artwork the wave is shown on its own. The sleeve also stays in the library and mini player.
 - **Audio extras** — genre label (read from tags; FLAC/MP3/MP4/ALAC metadata) with the
-  static LudensScope genre reference corridor drawn behind the wave, 5-band equalizer with presets,
+  LudensScope genre corridor anchored to the live level (it follows the mix, keeping the curve inside), 5-band equalizer with presets,
   ReplayGain (FLAC/MP3 tags, attenuation only) and crossfade fades.
 - **Playlists** — create, add from the library, drag to reorder, remove tracks.
 - **Track deletion** — from the context menu with confirmation; shared CUE files are kept.
