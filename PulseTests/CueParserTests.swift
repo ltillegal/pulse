@@ -70,6 +70,20 @@ final class CueParserTests: XCTestCase {
     }
 }
 
+final class CueWindowDurationTests: XCTestCase {
+    func testMiddleWindowUsesExplicitEnd() {
+        XCTAssertEqual(Track.cueWindowDuration(cueStart: 10, cueEnd: 20, duration: 10), 10)
+    }
+
+    func testLastOpenWindowFallsBackToFileDuration() {
+        XCTAssertEqual(Track.cueWindowDuration(cueStart: 20, cueEnd: 0, duration: 30), 30)
+    }
+
+    func testMissingDurationDoesNotGoNegative() {
+        XCTAssertEqual(Track.cueWindowDuration(cueStart: 20, cueEnd: 0, duration: -5), 0)
+    }
+}
+
 final class TrackIdentityTests: XCTestCase {
     func testIdUsesStartWindow() {
         XCTAssertEqual(Track.makeId(fileName: "album.wav", cueStart: 0), "album.wav")

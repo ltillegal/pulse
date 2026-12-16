@@ -203,19 +203,39 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun next() {
-        if (compatActive) CompatPlayback.stop()
+        if (CompatPlayback.state.value.active) {
+            advanceCompat(1)
+            return
+        }
         controller?.seekToNextMediaItem()
     }
 
     fun previous() {
-        if (compatActive) {
-            CompatPlayback.stop()
-            controller?.seekToPreviousMediaItem()
+        if (CompatPlayback.state.value.active) {
+            if (CompatPlayback.state.value.positionMs > 3_000) {
+                CompatPlayback.stop()
+                play(queue, index)
+            } else {
+                advanceCompat(-1)
+            }
+            // The 3 second replay above is handled by play(); keep this branch explicit.
             return
         }
         controller?.let {
             if (it.currentPosition > 3_000) it.seekTo(0) else it.seekToPreviousMediaItem()
         }
+    }
+
+    /// Moves through our own queue in fallback mode, then lets ExoPlayer try the next item.
+    private fun advanceCompat(delta: Int) {
+        CompatPlayback.stop()
+        val target = (index + delta).coerceIn(0, queue.lastIndex.coerceAtLeast(0))
+        if (queue.isEmpty() || index + delta !in queue.indices) {
+            controller?.stop()
+            isPlaying = false
+            return
+        }
+        play(queue, target)
     }
 
     fun seekTo(fraction: Float) {
@@ -234,7 +254,14 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     /// ExoPlayer cannot read APE/WMA: hand those files to the platform player.
     private fun startCompat() {
         val track = current ?: return
-        CompatPlayback.start(app, track, onFinished = { next() }, onPrevious = { previous() })
+        CompatPlayback.start(
+            app,
+            track,
+            onFinished = { advanceCompat(1) },
+            onPrevious = {
+                if (index <= 0) play(queue, 0) else advanceCompat(-1)
+            }
+        )
         isPlaying = false
     }
 

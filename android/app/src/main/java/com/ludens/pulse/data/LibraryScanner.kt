@@ -136,10 +136,13 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
     suspend fun extractMissingArtwork(limit: Int = 600) = withContext(Dispatchers.IO) {
         val covers = File(context.filesDir, "covers").apply { mkdirs() }
         val pending = dao.tracksOnce().filter { track ->
-            track.artworkUri?.startsWith("file://") != true
+            // Keep artwork MediaStore already found (albumart) and our own extracted files.
+            track.artworkUri == null
         }
         for (track in pending.take(limit)) {
             val cover = File(covers, "${track.id.hashCode()}.jpg")
+            val miss = File(covers, "${track.id.hashCode()}.none")
+            if (miss.exists()) continue
             if (cover.exists()) {
                 dao.setArtwork(track.id, cover.toURI().toString())
                 continue
@@ -156,6 +159,9 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
             if (bytes != null) {
                 cover.writeBytes(bytes)
                 dao.setArtwork(track.id, cover.toURI().toString())
+            } else {
+                // Remember that this file has no embedded art so later passes skip it.
+                runCatching { miss.createNewFile() }
             }
         }
     }

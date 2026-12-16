@@ -28,7 +28,16 @@ final class PlayerEngine: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     var duration: Double {
-        if let current, current.isCueTrack { return current.cueDuration }
+        if let current, current.isCueTrack {
+            let window = current.cueDuration
+            if window > 0 { return window }
+            // Unknown stored window: derive it from the real file duration.
+            if let player, player.duration > 0 {
+                let end = current.cueEnd > current.cueStart ? current.cueEnd : player.duration
+                return max(end - current.cueStart, 0)
+            }
+            return 0
+        }
         if let player, player.duration > 0 { return player.duration }
         return current?.duration ?? 0
     }

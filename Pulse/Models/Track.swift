@@ -48,7 +48,13 @@ final class Track {
     /// CUE tracks are windows inside one audio file.
     var isCueTrack: Bool { cueEnd > cueStart || cueStart > 0 }
 
-    var cueDuration: Double { cueEnd > cueStart ? cueEnd - cueStart : duration }
+    var cueDuration: Double { Self.cueWindowDuration(cueStart: cueStart, cueEnd: cueEnd, duration: duration) }
+
+    /// CUE windows have an explicit end; the last one is open and runs to the file end.
+    static func cueWindowDuration(cueStart: Double, cueEnd: Double, duration: Double) -> Double {
+        if cueEnd > cueStart { return cueEnd - cueStart }
+        return max(duration, 0)
+    }
 
     var subtitle: String {
         if artist.isEmpty && album.isEmpty { return "" }
