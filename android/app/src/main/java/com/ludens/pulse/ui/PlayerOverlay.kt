@@ -24,7 +24,7 @@ import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.QueueMusic
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Tune
@@ -139,7 +139,7 @@ fun PlayerOverlay(
                         textAlign = TextAlign.Center
                     )
                     RoundIconButton(
-                        icon = Icons.Filled.QueueMusic,
+                        icon = Icons.AutoMirrored.Filled.QueueMusic,
                         contentDescription = stringResource(R.string.queue),
                         palette = palette,
                         tint = palette.text,
@@ -243,7 +243,7 @@ fun PlayerOverlay(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     PlayerChip(
                         label = stringResource(R.string.queue),
-                        icon = Icons.Filled.QueueMusic,
+                        icon = Icons.AutoMirrored.Filled.QueueMusic,
                         active = false,
                         palette = palette,
                         onClick = onOpenQueue
