@@ -42,6 +42,64 @@ if ("IntersectionObserver" in window) {
   revealEls.forEach((el) => el.classList.add("visible"));
 }
 
+/* Theme picker: swap the player screenshot and its status bar colours */
+const themePicker = document.querySelector("[data-theme-picker]");
+const themeShot = document.getElementById("theme-shot");
+if (themePicker && themeShot) {
+  const themeStatus = document.getElementById("theme-status");
+  const themeScreen = themeShot.closest(".phone-screen");
+  const buttons = Array.from(themePicker.querySelectorAll("button[data-shot]"));
+  const loaded = new Set();
+  let swapToken = 0;
+
+  const preload = (src) => {
+    if (!src || loaded.has(src)) return;
+    loaded.add(src);
+    new Image().src = src;
+  };
+
+  const select = (btn) => {
+    const src = btn.dataset.shot;
+    if (!src || themeShot.getAttribute("src") === src) return;
+
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+
+    const token = ++swapToken;
+    themeShot.classList.add("is-swapping");
+    window.setTimeout(() => {
+      if (token !== swapToken) return;
+      themeShot.src = src;
+      const prefix = themeShot.dataset.altPrefix || "";
+      themeShot.alt = (prefix + " " + (btn.dataset.name || "")).trim();
+      if (themeStatus) {
+        themeStatus.style.background = btn.dataset.statusBg || themeStatus.style.background;
+        themeStatus.style.color = btn.dataset.statusFg || themeStatus.style.color;
+      }
+      if (themeScreen && btn.dataset.statusBg) themeScreen.style.background = btn.dataset.statusBg;
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => themeShot.classList.remove("is-swapping"));
+      });
+    }, 120);
+  };
+
+  buttons.forEach((btn) => {
+    btn.addEventListener("mouseenter", () => preload(btn.dataset.shot), { once: true });
+    btn.addEventListener("focus", () => preload(btn.dataset.shot), { once: true });
+    btn.addEventListener("click", () => select(btn));
+  });
+
+  if ("IntersectionObserver" in window) {
+    const warm = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        buttons.forEach((btn) => preload(btn.dataset.shot));
+        warm.disconnect();
+      });
+    }, { rootMargin: "300px" });
+    warm.observe(themePicker);
+  }
+}
+
 /* Latest versions and download links. The HTML carries working fallbacks;
    this only refreshes them from the same manifest the apps use. */
 const manifestUrl = "https://raw.githubusercontent.com/ltillegal/pulse-builds/main/latest.json";

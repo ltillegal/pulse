@@ -1045,3 +1045,27 @@ h2 {
 
 /* Russian headline is longer: keep "Твоя музыка." on one line. */
 html[lang="ru"] .hero h1 { font-size: clamp(2.9rem, 6.2vw, 5.4rem); }
+
+
+/* ---------- theme picker ---------- */
+.theme-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  align-items: center;
+  gap: 48px;
+  margin-top: 42px;
+}
+.theme-picker .theme-phone { display: flex; justify-content: center; }
+.theme-picker .phone { width: 100%; max-width: 300px; }
+.theme-picker .swatches {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  max-width: none;
+  margin: 0;
+}
+#theme-shot { display: block; width: 100%; height: auto; transition: opacity .18s ease; }
+#theme-shot.is-swapping { opacity: .35; }
+@media (max-width: 900px) {
+  .theme-picker { grid-template-columns: 1fr; gap: 28px; }
+  .theme-picker .swatches { width: 100%; max-width: 520px; margin-inline: auto; }
+}

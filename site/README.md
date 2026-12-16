@@ -8,7 +8,7 @@ index.html          English page
 ru/index.html       Russian page
 styles.css          shared design (LudensScope palette: #01141b, #7beeff, #ffc46b)
 app.js              header, mobile menu, reveal, manifest-driven download links, snow
-assets/             icon, phone screenshots, theme grid, OG images
+assets/             icon, phone screenshots, themes/ (7 player shots), OG images
 404.html            not-found page
 _headers            Cloudflare headers
 _redirects          /en/* → /
@@ -45,15 +45,21 @@ When releases change, the fallback URLs in both HTML files should be refreshed
 
 ## Screenshots
 
-The phone images are Android screenshots of OndaPlayer 1.9.35 (English UI),
-cropped to remove the status bar and the system navigation bar, then resized to
-720 px wide:
+The main phone images are Android screenshots of OndaPlayer 1.9.35 (English
+UI), cropped to remove the status bar and the system navigation bar, then
+resized to 720 px wide:
 
 - `player.jpg` — now playing with album artwork and the FFT visualizer (also used in the OG cards)
 - `library.jpg` — library home
 - `songs.jpg` — songs list with search and A–Z index
 - `equalizer.jpg` — equalizer dialog
-- `themes.jpg` — theme picker (cropped from Settings)
+- `themes/*.jpg` — the player in all seven themes (Blue, Dark, Light, Magenta,
+  Green, Red, Orange), used by the interactive theme picker; see below
+
+The theme picker uses seven fresh player shots from OndaPlayer 1.9.42
+(English UI, same crop) in `assets/themes/`; the app's palette is applied to the
+player, buttons and Genre curve. The status bar above the phone is synthetic and
+its colours are switched together with the screenshot by `app.js`.
 
 Regenerate them by taking fresh `adb exec-out screencap -p` screenshots and running
 the crop (top 64 px, bottom 100 px) with ImageMagick.
