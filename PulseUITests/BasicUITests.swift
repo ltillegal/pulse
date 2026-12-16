@@ -14,7 +14,7 @@ struct TestLocale {
     static let russian = TestLocale(language: "ru", localeIdentifier: "ru_RU",
                                     tabTitles: ["Библиотека", "Плейлисты", "Настройки"],
                                     libraryHeading: "Библиотека",
-                                    visualizerTitle: "Визуализатор")
+                                    visualizerTitle: "Визуализация")
     static let spanish = TestLocale(language: "es", localeIdentifier: "es_ES",
                                     tabTitles: ["Biblioteca", "Listas", "Ajustes"],
                                     libraryHeading: "Biblioteca",
