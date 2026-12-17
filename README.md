@@ -92,7 +92,7 @@ adb -s <phone-ip>:5555 shell ...
 ```
 
 
-### Poweramp-style features
+### Feature coverage
 
 Implemented: library categories (Songs, Albums, Artists, Folders, Genres, Years), six sort fields
 with reverse, smart lists (Recently added / played, Most played, Long tracks), in-folder and
