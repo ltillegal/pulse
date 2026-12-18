@@ -113,6 +113,14 @@
     <string name="sort_name">Nombre</string>
     <string name="now_playing">Reproduciendo</string>
     <string name="lookup_genre_online">Buscar género en internet</string>
+    <string name="full">Completa</string>
+    <string name="full_active">Versión completa activa</string>
+    <string name="full_description">Ecualizador, ReplayGain, fundido cruzado, búsqueda de género en internet, portada en la pista y curva dentro de la funda.</string>
+    <string name="unlock_full">Desbloquear versión completa</string>
+    <string name="full_email">Correo</string>
+    <string name="full_code">Código completo</string>
+    <string name="unlock">Desbloquear</string>
+    <string name="full_invalid">Correo o código no válido</string>
     <string name="support">Soporte</string>
     <string name="donate">Donar desde 2 €</string>
     <string name="visual">Visual</string>

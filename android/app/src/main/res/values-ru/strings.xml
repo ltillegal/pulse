@@ -113,6 +113,14 @@
     <string name="sort_name">Название</string>
     <string name="now_playing">Сейчас играет</string>
     <string name="lookup_genre_online">Искать жанр в сети</string>
+    <string name="full">Full</string>
+    <string name="full_active">Полная версия активна</string>
+    <string name="full_description">Эквалайзер, ReplayGain, кроссфейд, поиск жанра в сети, обложка на треке и кривая в рукаве.</string>
+    <string name="unlock_full">Разблокировать Full</string>
+    <string name="full_email">Email</string>
+    <string name="full_code">Код Full</string>
+    <string name="unlock">Разблокировать</string>
+    <string name="full_invalid">Неверный email или код</string>
     <string name="support">Поддержка</string>
     <string name="donate">Поддержать от €2</string>
     <string name="visual">Визуализация</string>

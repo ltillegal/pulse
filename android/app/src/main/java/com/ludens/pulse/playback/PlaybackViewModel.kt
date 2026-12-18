@@ -57,7 +57,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
     /// Fade-in at the start of a track; the fade-out is computed from the remaining time.
     private fun fadeFactor(): Float {
-        if (!app.settings.crossfade) return 1f
+        if (!app.settings.activeCrossfade) return 1f
         val span = app.settings.crossfadeMs.toLong()
         if (span <= 0) return 1f
 
@@ -76,7 +76,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     private var appliedVolume = 1f
 
     private fun desiredVolume(track: TrackEntity?): Float {
-        if (!app.settings.replayGain || track == null || track.replayGain == 0f) return 1f
+        if (!app.settings.activeReplayGain || track == null || track.replayGain == 0f) return 1f
         // Player volume is limited to 0..1, so ReplayGain can only attenuate.
         return 10f.pow(track.replayGain / 20f).coerceIn(0f, 1f)
     }
@@ -278,7 +278,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     private fun requestGenreLookup() {
         val track = current
         resolvedGenre = null
-        if (track == null || track.genre.isNotBlank() || !app.settings.lookupGenreOnline) return
+        if (track == null || track.genre.isNotBlank() || !app.settings.activeLookupGenreOnline) return
         val key = track.id
         GenreLookup.cached(app, key)?.let {
             resolvedGenre = it

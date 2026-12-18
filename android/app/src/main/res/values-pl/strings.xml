@@ -113,6 +113,14 @@
     <string name="sort_name">Nazwa</string>
     <string name="now_playing">Teraz odtwarzane</string>
     <string name="lookup_genre_online">Szukaj gatunku w internecie</string>
+    <string name="full">Pełna</string>
+    <string name="full_active">Pełna wersja aktywna</string>
+    <string name="full_description">Korektor, ReplayGain, crossfade, wyszukiwanie gatunku w internecie, okładka na utworze i krzywa w okładce.</string>
+    <string name="unlock_full">Odblokuj pełną wersję</string>
+    <string name="full_email">E-mail</string>
+    <string name="full_code">Kod pełnej wersji</string>
+    <string name="unlock">Odblokuj</string>
+    <string name="full_invalid">Nieprawidłowy e-mail lub kod</string>
     <string name="support">Wsparcie</string>
     <string name="donate">Wesprzyj od 2 €</string>
     <string name="visual">Wizualizacja</string>

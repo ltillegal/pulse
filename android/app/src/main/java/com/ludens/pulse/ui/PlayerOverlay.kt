@@ -136,7 +136,7 @@ fun PlayerOverlay(
                 ) {
                     // Optional semi-transparent sleeve behind the wave. Without
                     // artwork the wave is shown on its own.
-                    if (app.settings.sleeveOnTrack) {
+                    if (app.settings.activeSleeveOnTrack) {
                         track?.artworkUri?.let { uri ->
                             SubcomposeAsyncImage(
                                 model = uri,
@@ -150,7 +150,7 @@ fun PlayerOverlay(
                     SpectrumWave(
                         palette = palette,
                         genre = genre,
-                        curveInsideSleeve = app.settings.curveInsideSleeve,
+                        curveInsideSleeve = app.settings.activeCurveInsideSleeve,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -229,13 +229,15 @@ fun PlayerOverlay(
                         palette = palette,
                         onClick = onOpenQueue
                     )
-                    PlayerChip(
-                        label = stringResource(R.string.equalizer),
-                        icon = Icons.Filled.Tune,
-                        active = false,
-                        palette = palette,
-                        onClick = { showEqualizer = true }
-                    )
+                    if (app.settings.fullActive) {
+                        PlayerChip(
+                            label = stringResource(R.string.equalizer),
+                            icon = Icons.Filled.Tune,
+                            active = false,
+                            palette = palette,
+                            onClick = { showEqualizer = true }
+                        )
+                    }
                 }
 
                 Spacer(Modifier.weight(1f))

@@ -48,7 +48,9 @@ import com.ludens.pulse.R
 import com.ludens.pulse.data.AppTheme
 import com.ludens.pulse.data.TagEncoding
 import com.ludens.pulse.data.UpdateCenter
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
 import com.ludens.pulse.ui.theme.palette
 import java.util.Locale
 
@@ -73,6 +75,10 @@ fun SettingsScreen() {
     val scope = rememberCoroutineScope()
     var reindexing by remember { mutableStateOf(false) }
     var reindexError by remember { mutableStateOf(false) }
+    var showFullDialog by remember { mutableStateOf(false) }
+    var fullEmailInput by remember { mutableStateOf("") }
+    var fullCodeInput by remember { mutableStateOf("") }
+    var fullError by remember { mutableStateOf(false) }
 
     fun rescanForEncoding(option: TagEncoding) {
         if (settings.tagEncoding == option.id || reindexing) return
@@ -240,6 +246,31 @@ fun SettingsScreen() {
         }
 
         item {
+            SectionTitle(stringResource(R.string.full), palette.textDim)
+        }
+        item {
+            if (settings.fullActive) {
+                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                    Text(stringResource(R.string.full_active), color = palette.text)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        settings.fullEmail,
+                        color = palette.textDim,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            } else {
+                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                    Text(stringResource(R.string.full_description), color = palette.textDim)
+                    Spacer(Modifier.height(10.dp))
+                    Button(onClick = { showFullDialog = true }) {
+                        Text(stringResource(R.string.unlock_full))
+                    }
+                }
+            }
+        }
+        if (settings.fullActive) {
+        item {
             SectionTitle(stringResource(R.string.equalizer), palette.textDim)
         }
         item {
@@ -341,6 +372,7 @@ fun SettingsScreen() {
                 )
             }
         }
+        }
         item {
             SectionTitle(stringResource(R.string.updates), palette.textDim)
         }
@@ -431,6 +463,59 @@ fun SettingsScreen() {
             }
         }
         item { Spacer(Modifier.height(24.dp)) }
+    }
+
+    if (showFullDialog) {
+        AlertDialog(
+            onDismissRequest = { showFullDialog = false },
+            title = { Text(stringResource(R.string.unlock_full)) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = fullEmailInput,
+                        onValueChange = { fullEmailInput = it; fullError = false },
+                        label = { Text(stringResource(R.string.full_email)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = fullCodeInput,
+                        onValueChange = { fullCodeInput = it; fullError = false },
+                        label = { Text(stringResource(R.string.full_code)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (fullError) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            stringResource(R.string.full_invalid),
+                            color = palette.accent2,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (settings.unlockFull(fullEmailInput, fullCodeInput)) {
+                        showFullDialog = false
+                        fullError = false
+                        fullEmailInput = ""
+                        fullCodeInput = ""
+                    } else {
+                        fullError = true
+                    }
+                }) {
+                    Text(stringResource(R.string.unlock), color = palette.accent)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showFullDialog = false }) {
+                    Text(stringResource(R.string.cancel), color = palette.textDim)
+                }
+            }
+        )
     }
 }
 

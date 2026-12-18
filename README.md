@@ -15,12 +15,26 @@ control it from the lock screen, collect playlists. Seven colour themes ported f
   artwork the wave is shown on its own. The sleeve also stays in the library and mini player. The **Player** item in the bottom navigation opens the now-playing screen on both platforms.
 - **Audio extras** — genre label (read from tags; FLAC/MP3/MP4/ALAC metadata) with the
   LudensScope genre corridor anchored to the live level; the **Visual** section holds **Sleeve on track**, **Curve inside sleeve** (the live curve is clamped to the p10–p90 band) and **Look up genre online** (iTunes Search API fills a missing genre tag; the result is cached per track), 5-band equalizer with presets,
-  ReplayGain (FLAC/MP3 tags, attenuation only) and crossfade fades.
+  ReplayGain (FLAC/MP3 tags, attenuation only) and crossfade fades. On Android these advanced audio options and the visual options above are part of Full; on iOS they are included for free.
 - **Playlists** — create, add from the library, drag to reorder, remove tracks.
 - **Track deletion** — from the context menu with confirmation; shared CUE files are kept.
 - **Themes** — Blue, Dark, Light, Magenta, Green, Red, Orange (same palettes as LudensScope).
 - **Languages** — English, Russian, Persian (RTL), Spanish, Portuguese, Chinese, Polish, Ukrainian and Hindi, switchable in Settings.
 - **Updates** — both platforms check for a newer build automatically. Android shows a one-tap update prompt (also in Settings → Updates); iOS shows it in Settings and the Update button opens the new IPA for AltStore / LiveContainer / Files.
+
+## Android Free and Full
+
+Android builds now have a Free mode and an optional **Full** unlock. iOS currently keeps every feature free.
+
+Full adds: 5-band equalizer with presets, ReplayGain, crossfade, online genre lookup, Sleeve on track and Curve inside sleeve.
+
+Full is unlocked inside the app (Settings → Full) with an email and an offline signed code. The code is verified locally with the seller public key; the private key is not in this repository. Codes are issued separately after purchase. To issue one on the seller machine:
+
+```bash
+scripts/make-onda-licence.py --email buyer@example.com
+```
+
+It uses the same seller RSA key as the other projects (`~/.config/ludensscope-seller/private.txt`).
 
 ## Website
 

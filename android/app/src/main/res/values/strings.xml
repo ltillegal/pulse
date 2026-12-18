@@ -113,6 +113,14 @@
     <string name="sort_name">Name</string>
     <string name="now_playing">Now playing</string>
     <string name="lookup_genre_online">Look up genre online</string>
+    <string name="full">Full</string>
+    <string name="full_active">Full is active</string>
+    <string name="full_description">Equalizer, ReplayGain, crossfade, online genre lookup, Sleeve on track and Curve inside sleeve.</string>
+    <string name="unlock_full">Unlock Full</string>
+    <string name="full_email">Email</string>
+    <string name="full_code">Full code</string>
+    <string name="unlock">Unlock</string>
+    <string name="full_invalid">Invalid email or code</string>
     <string name="support">Support</string>
     <string name="donate">Donate from €2</string>
     <string name="visual">Visual</string>

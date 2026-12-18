@@ -3,6 +3,7 @@ package com.ludens.pulse.playback
 import android.content.Context
 import android.content.SharedPreferences
 import android.media.audiofx.Equalizer
+import com.ludens.pulse.data.FullAccess
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -48,7 +49,7 @@ object EqualizerManager {
                 ?.takeIf { it.size == bands }
                 ?: List(bands) { 0.toShort() }
 
-            val enabled = prefs?.getBoolean("enabled", false) ?: false
+            val enabled = FullAccess.isFull && (prefs?.getBoolean("enabled", false) ?: false)
             fx.enabled = enabled
             saved.forEachIndexed { index, level -> fx.setBandLevel(index.toShort(), level) }
 
@@ -68,6 +69,7 @@ object EqualizerManager {
     }
 
     fun setEnabled(value: Boolean) {
+        if (!FullAccess.isFull && value) return
         val fx = equalizer ?: return
         runCatching { fx.enabled = value }
         prefs?.edit()?.putBoolean("enabled", value)?.apply()

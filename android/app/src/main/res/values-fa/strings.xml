@@ -113,6 +113,14 @@
     <string name="sort_name">نام</string>
     <string name="now_playing">در حال پخش</string>
     <string name="lookup_genre_online">جستجوی ژانر در اینترنت</string>
+    <string name="full">کامل</string>
+    <string name="full_active">نسخه کامل فعال است</string>
+    <string name="full_description">اکولایزر، ReplayGain، کراس‌فید، جستجوی ژانر در اینترنت، کاور روی ترک و منحنی درون کاور.</string>
+    <string name="unlock_full">باز کردن نسخه کامل</string>
+    <string name="full_email">ایمیل</string>
+    <string name="full_code">کد نسخه کامل</string>
+    <string name="unlock">باز کردن</string>
+    <string name="full_invalid">ایمیل یا کد نامعتبر است</string>
     <string name="support">پشتیبانی</string>
     <string name="donate">حمایت از ۲ یورو</string>
     <string name="visual">بصری</string>

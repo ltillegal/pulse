@@ -51,6 +51,43 @@ class AppSettings(context: Context) {
     var lookupGenreOnline by mutableStateOf(prefs.getBoolean("lookupGenreOnline", true))
         private set
 
+    var fullActive by mutableStateOf(false)
+        private set
+
+    var fullEmail by mutableStateOf("")
+        private set
+
+    init {
+        val storedCode = prefs.getString("fullCode", null)
+        val storedEmail = prefs.getString("fullEmail", null)
+        if (storedCode != null && storedEmail != null && FullLicence.isValid(storedCode, storedEmail)) {
+            fullActive = true
+            fullEmail = storedEmail
+        }
+        FullAccess.isFull = fullActive
+    }
+
+    // Effective flags: the corresponding switch is only honoured when Full is unlocked.
+    val activeReplayGain: Boolean get() = fullActive && replayGain
+    val activeCrossfade: Boolean get() = fullActive && crossfade
+    val activeSleeveOnTrack: Boolean get() = fullActive && sleeveOnTrack
+    val activeCurveInsideSleeve: Boolean get() = fullActive && curveInsideSleeve
+    val activeLookupGenreOnline: Boolean get() = fullActive && lookupGenreOnline
+
+    fun unlockFull(email: String, code: String): Boolean {
+        val cleanEmail = email.trim()
+        val cleanCode = code.trim()
+        if (!FullLicence.isValid(cleanCode, cleanEmail)) return false
+        prefs.edit()
+            .putString("fullEmail", cleanEmail)
+            .putString("fullCode", cleanCode)
+            .apply()
+        fullEmail = cleanEmail
+        fullActive = true
+        FullAccess.isFull = true
+        return true
+    }
+
     fun selectReplayGain(value: Boolean) {
         replayGain = value
         prefs.edit().putBoolean("replayGain", value).apply()

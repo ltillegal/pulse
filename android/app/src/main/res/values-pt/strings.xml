@@ -113,6 +113,14 @@
     <string name="sort_name">Nome</string>
     <string name="now_playing">Reproduzindo agora</string>
     <string name="lookup_genre_online">Buscar gênero na internet</string>
+    <string name="full">Completo</string>
+    <string name="full_active">Versão completa ativa</string>
+    <string name="full_description">Equalizador, ReplayGain, crossfade, busca de gênero na internet, capa na faixa e curva dentro da capa.</string>
+    <string name="unlock_full">Desbloquear versão completa</string>
+    <string name="full_email">Email</string>
+    <string name="full_code">Código completo</string>
+    <string name="unlock">Desbloquear</string>
+    <string name="full_invalid">Email ou código inválido</string>
     <string name="support">Apoio</string>
     <string name="donate">Doar a partir de 2 €</string>
     <string name="visual">Visual</string>

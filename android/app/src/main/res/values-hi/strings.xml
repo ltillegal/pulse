@@ -113,6 +113,14 @@
     <string name="sort_name">नाम</string>
     <string name="now_playing">अभी चल रहा है</string>
     <string name="lookup_genre_online">इंटरनेट पर शैली खोजें</string>
+    <string name="full">फ़ुल</string>
+    <string name="full_active">फ़ुल सक्रिय है</string>
+    <string name="full_description">इक्वलाइज़र, ReplayGain, क्रॉसफ़ेड, ऑनलाइन शैली खोज, ट्रैक पर कवर और कवर में कर्व।</string>
+    <string name="unlock_full">फ़ुल अनलॉक करें</string>
+    <string name="full_email">ईमेल</string>
+    <string name="full_code">फ़ुल कोड</string>
+    <string name="unlock">अनलॉक</string>
+    <string name="full_invalid">अमान्य ईमेल या कोड</string>
     <string name="support">समर्थन</string>
     <string name="donate">€2 से दान करें</string>
     <string name="visual">विज़ुअल</string>
