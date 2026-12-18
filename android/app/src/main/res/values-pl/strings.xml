@@ -113,6 +113,9 @@
     <string name="sort_name">Nazwa</string>
     <string name="now_playing">Teraz odtwarzane</string>
     <string name="lookup_genre_online">Szukaj gatunku w internecie</string>
+    <string name="buy_full">Kup pełną wersję — €%1$d</string>
+    <string name="full_holiday">Cena świąteczna (zwykle €%1$d)</string>
+    <string name="full_buy_hint">Po płatności napisz na %1$s, aby otrzymać kod.</string>
     <string name="full">Pełna</string>
     <string name="full_active">Pełna wersja aktywna</string>
     <string name="full_description">Korektor, ReplayGain, crossfade, wyszukiwanie gatunku w internecie, okładka na utworze i krzywa w okładce.</string>

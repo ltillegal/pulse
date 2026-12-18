@@ -46,6 +46,7 @@ import android.widget.Toast
 import com.ludens.pulse.PulseApplication
 import com.ludens.pulse.R
 import com.ludens.pulse.data.AppTheme
+import com.ludens.pulse.data.FullPricing
 import com.ludens.pulse.data.TagEncoding
 import com.ludens.pulse.data.UpdateCenter
 import androidx.compose.material3.AlertDialog
@@ -262,9 +263,33 @@ fun SettingsScreen() {
             } else {
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Text(stringResource(R.string.full_description), color = palette.textDim)
+                    if (FullPricing.isHoliday()) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            stringResource(R.string.full_holiday, FullPricing.REGULAR_EUR),
+                            color = palette.accent2,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
                     Spacer(Modifier.height(10.dp))
-                    Button(onClick = { showFullDialog = true }) {
-                        Text(stringResource(R.string.unlock_full))
+                    Button(onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(FullPricing.buyUrl()))
+                            )
+                        }
+                    }) {
+                        Text(stringResource(R.string.buy_full, FullPricing.priceEur()))
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        stringResource(R.string.full_buy_hint, FullPricing.CONTACT_EMAIL),
+                        color = palette.textDim,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    TextButton(onClick = { showFullDialog = true }) {
+                        Text(stringResource(R.string.unlock_full), color = palette.accent)
                     }
                 }
             }

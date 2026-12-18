@@ -113,6 +113,9 @@
     <string name="sort_name">名称</string>
     <string name="now_playing">正在播放</string>
     <string name="lookup_genre_online">在线查询流派</string>
+    <string name="buy_full">购买完整版 — €%1$d</string>
+    <string name="full_holiday">节日价格（原价 €%1$d）</string>
+    <string name="full_buy_hint">付款后请发送邮件至 %1$s 获取代码。</string>
     <string name="full">完整版</string>
     <string name="full_active">完整版已激活</string>
     <string name="full_description">均衡器、ReplayGain、淡入淡出、在线流派查询、曲目封面和曲线置于封面内。</string>

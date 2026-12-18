@@ -206,3 +206,19 @@ fetch(manifestUrl, { cache: "no-store" })
     else start();
   });
 })();
+
+/* Android Full price. Regular €5; €3 during the winter holidays
+   (15 December - 15 January, inclusive). The button label comes from the page
+   so both languages stay translated. */
+(() => {
+  const now = new Date();
+  const month = now.getMonth() + 1;
+  const day = now.getDate();
+  const holiday = (month === 12 && day >= 15) || (month === 1 && day <= 15);
+  const price = holiday ? 3 : 5;
+  document.querySelectorAll(".js-full-buy").forEach((link) => {
+    const label = link.dataset.label || "Buy Full — €{price}";
+    link.textContent = label.replace("{price}", String(price));
+    link.href = `https://www.paypal.com/donate/?business=0eskimo0%40gmail.com&item_name=OndaPlayer%20Full&currency_code=EUR&amount=${price}`;
+  });
+})();

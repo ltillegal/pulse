@@ -113,6 +113,9 @@
     <string name="sort_name">Nombre</string>
     <string name="now_playing">Reproduciendo</string>
     <string name="lookup_genre_online">Buscar género en internet</string>
+    <string name="buy_full">Comprar versión completa — €%1$d</string>
+    <string name="full_holiday">Precio de fiestas (normal €%1$d)</string>
+    <string name="full_buy_hint">Tras el pago, escribe a %1$s para recibir el código.</string>
     <string name="full">Completa</string>
     <string name="full_active">Versión completa activa</string>
     <string name="full_description">Ecualizador, ReplayGain, fundido cruzado, búsqueda de género en internet, portada en la pista y curva dentro de la funda.</string>

@@ -113,6 +113,9 @@
     <string name="sort_name">Name</string>
     <string name="now_playing">Now playing</string>
     <string name="lookup_genre_online">Look up genre online</string>
+    <string name="buy_full">Buy Full — €%1$d</string>
+    <string name="full_holiday">Holiday price (regular €%1$d)</string>
+    <string name="full_buy_hint">After payment, email %1$s for your code.</string>
     <string name="full">Full</string>
     <string name="full_active">Full is active</string>
     <string name="full_description">Equalizer, ReplayGain, crossfade, online genre lookup, Sleeve on track and Curve inside sleeve.</string>

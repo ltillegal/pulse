@@ -113,6 +113,9 @@
     <string name="sort_name">Название</string>
     <string name="now_playing">Сейчас играет</string>
     <string name="lookup_genre_online">Искать жанр в сети</string>
+    <string name="buy_full">Купить Full — €%1$d</string>
+    <string name="full_holiday">Праздничная цена (обычно €%1$d)</string>
+    <string name="full_buy_hint">После оплаты напишите на %1$s, чтобы получить код.</string>
     <string name="full">Full</string>
     <string name="full_active">Полная версия активна</string>
     <string name="full_description">Эквалайзер, ReplayGain, кроссфейд, поиск жанра в сети, обложка на треке и кривая в рукаве.</string>

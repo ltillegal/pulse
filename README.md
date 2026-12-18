@@ -28,7 +28,9 @@ Android builds now have a Free mode and an optional **Full** unlock. iOS current
 
 Full adds: 5-band equalizer with presets, ReplayGain, crossfade, online genre lookup, Sleeve on track and Curve inside sleeve.
 
-Full is unlocked inside the app (Settings → Full) with an email and an offline signed code. The code is verified locally with the seller public key; the private key is not in this repository. Codes are issued separately after purchase. To issue one on the seller machine:
+Full is a one-time purchase: **€5**, or **€3 during the winter holidays (15 December – 15 January)**. In the app and on the site, **Buy Full** opens PayPal for the current price. After payment, email **alek.ludens@gmail.com** for a code. The code is verified locally with the seller public key; the private key is not in this repository.
+
+Full is unlocked inside the app (Settings → Full) with an email and an offline signed code. The seller app has an OndaPlayer tab for issuing codes and recording them in the ledger. The same code can be generated on the seller machine with:
 
 ```bash
 scripts/make-onda-licence.py --email buyer@example.com
@@ -47,7 +49,7 @@ GitHub assets) and has its own [deploy notes](site/README.md).
 
 OndaPlayer is free and open source. If it is useful to you, you can support development
 with a PayPal donation (from €2): <https://www.paypal.com/donate/?business=0eskimo0%40gmail.com&item_name=OndaPlayer&currency_code=EUR&amount=2>.
-The same link is in the app under Settings → Support and on the website.
+The same link is in the app under Settings → Support and on the website. Donations support development; the optional Android Full unlock is separate.
 
 ## Requirements
 

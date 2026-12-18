@@ -113,6 +113,9 @@
     <string name="sort_name">نام</string>
     <string name="now_playing">در حال پخش</string>
     <string name="lookup_genre_online">جستجوی ژانر در اینترنت</string>
+    <string name="buy_full">خرید نسخه کامل — €%1$d</string>
+    <string name="full_holiday">قیمت تعطیلات (معمولی €%1$d)</string>
+    <string name="full_buy_hint">پس از پرداخت، برای دریافت کد به %1$s ایمیل بزنید.</string>
     <string name="full">کامل</string>
     <string name="full_active">نسخه کامل فعال است</string>
     <string name="full_description">اکولایزر، ReplayGain، کراس‌فید، جستجوی ژانر در اینترنت، کاور روی ترک و منحنی درون کاور.</string>

@@ -33,14 +33,24 @@
     "description": "Offline music player for Android and iOS: FFT visualizer, 5-band equalizer, ReplayGain, crossfade, CUE albums, seven themes and nine languages.",
     "applicationCategory": "MultimediaApplication",
     "operatingSystem": "Android 8+, iOS 18+",
-    "softwareVersion": "1.9.45 (Android), 1.13 (iOS)",
+    "softwareVersion": "1.9.46 (Android), 1.13 (iOS)",
     "url": "https://ondaplayer.pages.dev/",
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "EUR",
-      "availability": "https://schema.org/InStock"
-    }
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "Free",
+        "price": "0",
+        "priceCurrency": "EUR",
+        "availability": "https://schema.org/InStock"
+      },
+      {
+        "@type": "Offer",
+        "name": "Android Full unlock",
+        "price": "5",
+        "priceCurrency": "EUR",
+        "availability": "https://schema.org/InStock"
+      }
+    ]
   }
   </script>
 </head>
@@ -60,6 +70,7 @@
       <a href="#library">Library</a>
       <a href="#themes">Themes</a>
       <a href="#languages">Languages</a>
+      <a href="#full">Full</a>
       <a href="#download">Download</a>
     </nav>
 
@@ -86,7 +97,7 @@
         <h1 class="reveal visible"><span>Your music.</span> <span class="accent">Your sound.</span></h1>
         <p class="lead reveal visible">A local player with FFT visualizer, 5-band equalizer, ReplayGain and crossfade. CUE albums, nine languages, seven themes. No account required, no streaming, no telemetry.</p>
         <div class="hero-actions reveal">
-          <a class="btn btn-primary" data-download="android" href="https://github.com/ltillegal/pulse-builds/releases/download/v1.9.45/OndaPlayer-1.9.45.apk" target="_blank" rel="noopener">Download for Android</a>
+          <a class="btn btn-primary" data-download="android" href="https://github.com/ltillegal/pulse-builds/releases/download/v1.9.46/OndaPlayer-1.9.46.apk" target="_blank" rel="noopener">Download for Android</a>
           <a class="btn btn-ghost" data-download="ios" href="https://github.com/ltillegal/pulse-builds/releases/download/ios-1.13/OndaPlayer-1.13.ipa" target="_blank" rel="noopener">Download for iOS</a>
         </div>
         <p class="fine reveal">Free &amp; open source (GPL-3.0) · Android 8+ · iOS 18+ · No ads, no telemetry</p>
@@ -264,13 +275,13 @@
     <div class="wrap">
       <p class="eyebrow reveal">Download</p>
       <h2 class="reveal">Free and open source</h2>
-      <p class="section-lead reveal">The Android APK and the iOS IPA are hosted on GitHub. Both apps check for updates automatically.</p>
+      <p class="section-lead reveal">The Android APK and the iOS IPA are hosted on GitHub. Both apps check for updates automatically. Android has an optional Full unlock; iOS currently includes every feature free.</p>
 
       <div class="downloads two">
-        <a class="download reveal" data-download="android" href="https://github.com/ltillegal/pulse-builds/releases/download/v1.9.45/OndaPlayer-1.9.45.apk" target="_blank" rel="noopener">
+        <a class="download reveal" data-download="android" href="https://github.com/ltillegal/pulse-builds/releases/download/v1.9.46/OndaPlayer-1.9.46.apk" target="_blank" rel="noopener">
           <span class="os">Android</span>
           <span class="file">.apk</span>
-          <span class="path">Android 8+ · version <span class="js-android-version">1.9.45</span> · universal APK</span>
+          <span class="path">Android 8+ · version <span class="js-android-version">1.9.46</span> · universal APK</span>
           <span class="dl"><span>Download APK</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m0 0 4-4m-4 4-4-4M5 20h14"></path></svg></span>
         </a>
         <a class="download reveal" data-download="ios" href="https://github.com/ltillegal/pulse-builds/releases/download/ios-1.13/OndaPlayer-1.13.ipa" target="_blank" rel="noopener">
@@ -284,13 +295,39 @@
       <p class="fine reveal">iOS builds are unsigned — install the IPA with AltStore, LiveContainer or Sideloadly. Android downloads the update and opens the system installer; iOS opens the new IPA download in Safari. <a href="https://github.com/ltillegal/pulse" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://github.com/ltillegal/pulse-builds/releases" target="_blank" rel="noopener">all releases</a>.</p>
     </div>
   </section>
+  <section class="section" id="full">
+    <div class="wrap">
+      <p class="eyebrow reveal">Android Full</p>
+      <h2 class="reveal">Unlock the full player</h2>
+      <p class="section-lead reveal">Android has a Free version and an optional Full unlock. iOS includes all these extras free for now.</p>
+
+      <table class="price-table reveal">
+        <thead>
+          <tr><th>Feature</th><th>Free</th><th>Android Full</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Player, library, playlists, themes, languages and updates</td><td>✓</td><td>✓</td></tr>
+          <tr><td>Equalizer, ReplayGain and crossfade</td><td>—</td><td>✓</td></tr>
+          <tr><td>Online genre lookup</td><td>—</td><td>✓</td></tr>
+          <tr><td>Sleeve on track and Curve inside sleeve</td><td>—</td><td>✓</td></tr>
+          <tr><td>Price</td><td>Free</td><td>€5 · €3 during holidays</td></tr>
+        </tbody>
+      </table>
+
+      <div class="full-actions reveal">
+        <p><strong>One-time purchase.</strong> Full opens after you enter a code. The button opens PayPal for the current price; there is no subscription.</p>
+        <p class="fine">Winter holiday price €3 (15 December – 15 January), regular price €5. After payment, email <a href="mailto:alek.ludens@gmail.com">alek.ludens@gmail.com</a> for your code. Enter it in OndaPlayer → Settings → Full → Unlock Full.</p>
+        <a class="btn btn-primary js-full-buy" data-label="Buy Full — €{price}" href="https://www.paypal.com/donate/?business=0eskimo0%40gmail.com&amp;item_name=OndaPlayer%20Full&amp;currency_code=EUR&amp;amount=5" target="_blank" rel="noopener">Buy Full — €5</a>
+      </div>
+    </div>
+  </section>
   <section class="section" id="support">
     <div class="wrap">
       <div class="donate-inner reveal">
         <div class="donate-heart" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.35-7-9a4 4 0 0 1 7-2.65A4 4 0 0 1 19 11c0 4.65-7 9-7 9Z"></path></svg></div>
         <div class="donate-copy">
           <h2>Support OndaPlayer</h2>
-          <p>OndaPlayer is free and open source. If it is useful to you, you can support development with a PayPal donation from €2.</p>
+          <p>OndaPlayer is free and open source. Donations support development; the optional Android Full unlock is separate.</p>
         </div>
         <div class="donate-actions">
           <a class="btn btn-primary" href="https://www.paypal.com/donate/?business=0eskimo0%40gmail.com&amp;item_name=OndaPlayer&amp;currency_code=EUR&amp;amount=2" target="_blank" rel="noopener">Donate from €2</a>
@@ -316,5 +353,5 @@
   </div>
 </footer>
 
-<script src="/app.js?v=1"></script>
+<script src="/app.js?v=2"></script>
 </body></html>

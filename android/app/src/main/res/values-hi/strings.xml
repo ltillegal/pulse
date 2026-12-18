@@ -113,6 +113,9 @@
     <string name="sort_name">नाम</string>
     <string name="now_playing">अभी चल रहा है</string>
     <string name="lookup_genre_online">इंटरनेट पर शैली खोजें</string>
+    <string name="buy_full">फ़ुल खरीदें — €%1$d</string>
+    <string name="full_holiday">छुट्टी की कीमत (सामान्य €%1$d)</string>
+    <string name="full_buy_hint">भुगतान के बाद कोड के लिए %1$s पर ईमेल करें।</string>
     <string name="full">फ़ुल</string>
     <string name="full_active">फ़ुल सक्रिय है</string>
     <string name="full_description">इक्वलाइज़र, ReplayGain, क्रॉसफ़ेड, ऑनलाइन शैली खोज, ट्रैक पर कवर और कवर में कर्व।</string>
