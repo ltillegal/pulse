@@ -90,6 +90,10 @@ fun PlayerOverlay(
         Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(palette.bg, palette.bgBottom)))
+            // The player is an overlay above the tab Scaffold. Without a pointer
+            // node here, taps on the non-interactive wave fall through to the
+            // list behind and start a different track.
+            .pointerInput(Unit) { detectTapGestures { } }
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
             val waveHeight = minOf(maxHeight - 380.dp, 250.dp).coerceIn(140.dp, 250.dp)

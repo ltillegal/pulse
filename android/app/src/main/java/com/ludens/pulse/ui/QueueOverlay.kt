@@ -2,6 +2,7 @@ package com.ludens.pulse.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,6 +41,8 @@ fun QueueOverlay(player: PlaybackViewModel, palette: Palette, onClose: () -> Uni
         Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(palette.bg, palette.bgBottom)))
+            // Keep taps on the overlay's dead areas away from the screen below.
+            .pointerInput(Unit) { detectTapGestures { } }
     ) {
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Row(
