@@ -31,9 +31,11 @@ final class PlayerEngine: NSObject, ObservableObject {
     let settings: AudioSettings
     let spectrum: SpectrumStore
 
-    private let engine = AVAudioEngine()
-    private let playerNode = AVAudioPlayerNode()
-    private let equalizer = AVAudioUnitEQ(numberOfBands: AudioSettings.bandFrequencies.count)
+    // Rebuilt from scratch after AVAudioSession.mediaServicesWereReset:
+    // nodes from the old graph become permanently unusable.
+    private var engine = AVAudioEngine()
+    private var playerNode = AVAudioPlayerNode()
+    private var equalizer = AVAudioUnitEQ(numberOfBands: AudioSettings.bandFrequencies.count)
 
     private var file: AVAudioFile?
     private var fileDuration: Double = 0
@@ -412,6 +414,63 @@ final class PlayerEngine: NSObject, ObservableObject {
         updateNowPlaying()
     }
 
+    /// The audio graph dies with the media services. Rebuild every node, then
+    /// reopen the current file and restore the position instead of leaving a
+    /// dead engine selected as "playing".
+    private func rebuildAfterMediaServicesReset() {
+        playbackGeneration += 1
+        let wasPlaying = isPlaying
+        let position = currentElapsed()
+        let track = current
+
+        playerNode.stop()
+        if tapInstalled {
+            engine.mainMixerNode.removeTap(onBus: 0)
+            tapInstalled = false
+        }
+        engine.stop()
+        stopTimer()
+        isPlaying = false
+        file = nil
+        fileDuration = 0
+        playResumedAt = nil
+
+        engine = AVAudioEngine()
+        playerNode = AVAudioPlayerNode()
+        equalizer = AVAudioUnitEQ(numberOfBands: AudioSettings.bandFrequencies.count)
+        configureGraph()
+        configureSession()
+        applyVolume()
+
+        guard let track else {
+            updateNowPlaying()
+            return
+        }
+        let url = Importer.fileURL(for: track)
+        guard let opened = try? AVAudioFile(forReading: url) else {
+            failStart()
+            return
+        }
+        file = opened
+        let rate = opened.processingFormat.sampleRate
+        fileDuration = rate > 0 ? Double(opened.length) / rate : 0
+        do {
+            try startEngine(for: opened)
+        } catch {
+            failStart()
+            return
+        }
+        let span = duration
+        elapsed = 0
+        positionBase = 0
+        if span > 0 {
+            seek(to: min(max(position / span, 0), 1))
+        } else {
+            updateNowPlaying()
+        }
+        if wasPlaying { resume() }
+    }
+
     /// A track that never started must not stay selected as "current": resume()
     /// cannot reopen it and Widget/RootView would count it as a play.
     private func failStart() {
@@ -582,8 +641,7 @@ final class PlayerEngine: NSObject, ObservableObject {
             forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main
         ) { [weak self] _ in
             Task { @MainActor in
-                self?.pause()
-                self?.configureSession()
+                self?.rebuildAfterMediaServicesReset()
             }
         })
     }

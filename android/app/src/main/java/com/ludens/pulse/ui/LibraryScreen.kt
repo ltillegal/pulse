@@ -108,7 +108,8 @@ fun LibraryScreen(player: PlaybackViewModel) {
     val app = context.applicationContext as PulseApplication
     val palette = app.settings.theme.palette()
 
-    val tracks by app.database.dao().tracks().retryCursorWindow().collectAsStateWithLifecycle(initialValue = emptyList())
+    val tracksFlow = remember(app.database) { app.database.dao().tracks().retryCursorWindow() }
+    val tracks by tracksFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     val playlists by app.database.dao().playlists().collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
 

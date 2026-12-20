@@ -6,23 +6,28 @@ struct TestLocale {
     let tabTitles: [String]
     let libraryHeading: String
     let unknownGenre: String
+    let genreHeading: String
 
     static let english = TestLocale(language: "en", localeIdentifier: "en_US",
                                     tabTitles: ["Library", "Playlists", "Player", "Settings"],
                                     libraryHeading: "Library",
-                                    unknownGenre: "Unknown genre")
+                                    unknownGenre: "Unknown genre",
+                                    genreHeading: "GENRE")
     static let russian = TestLocale(language: "ru", localeIdentifier: "ru_RU",
                                     tabTitles: ["Библиотека", "Плейлисты", "Плеер", "Настройки"],
                                     libraryHeading: "Библиотека",
-                                    unknownGenre: "Без жанра")
+                                    unknownGenre: "Без жанра",
+                                    genreHeading: "ЖАНР")
     static let spanish = TestLocale(language: "es", localeIdentifier: "es_ES",
                                     tabTitles: ["Biblioteca", "Listas", "Reproductor", "Ajustes"],
                                     libraryHeading: "Biblioteca",
-                                    unknownGenre: "Género desconocido")
+                                    unknownGenre: "Género desconocido",
+                                    genreHeading: "GÉNERO")
     static let chinese = TestLocale(language: "zh-Hans", localeIdentifier: "zh_CN",
                                     tabTitles: ["媒体库", "播放列表", "播放器", "设置"],
                                     libraryHeading: "媒体库",
-                                    unknownGenre: "未知类型")
+                                    unknownGenre: "未知类型",
+                                    genreHeading: "流派")
 }
 
 class PulseUITests: XCTestCase {
@@ -35,6 +40,9 @@ class PulseUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = [
             "-ui-testing",
+            // Start every UI test in Wave so the genre header is present
+            // regardless of the mode left behind by an earlier run.
+            "-audio.visualizationMode", "wave",
             "-appLanguage=\(l10n.language)",
             "-AppleLanguages", "(\(l10n.language))",
             "-AppleLocale", l10n.localeIdentifier
@@ -254,8 +262,9 @@ class PulseUITests: XCTestCase {
         let after = elapsed.label
         XCTAssertNotEqual(before, after, "elapsed time should advance while playing")
 
-        // The visualizer and equalizer controls are reachable from the player.
-        XCTAssertTrue(app.staticTexts[l10n.unknownGenre].waitForExistence(timeout: 5), "genre label is missing")
+        // The genre header is always visible in Wave/Bars; its value may be
+        // an online lookup result, so do not depend on "Unknown genre".
+        XCTAssertTrue(app.staticTexts[l10n.genreHeading].waitForExistence(timeout: 5), "genre label is missing")
     }
 
     func testAudioSettingsScreens() throws {

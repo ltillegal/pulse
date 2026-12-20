@@ -263,9 +263,12 @@ object CompatPlayback {
     }
 
     private fun finish(advance: Boolean) {
-        val callback = onFinished
+        // Completion and onError can both fire for the same track. Claim the
+        // callback once so a single track advances the queue only one time.
+        val callback = onFinished ?: return
+        onFinished = null
         stop()
-        if (advance) callback?.invoke()
+        if (advance) callback.invoke()
     }
 
     fun onServiceForeground() {
