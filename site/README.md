@@ -63,7 +63,9 @@ synthetic and its colours are switched together with the screenshot by
 `app.js`.
 
 Regenerate them by taking fresh `adb exec-out screencap -p` screenshots and running
-the crop (top 64 px, bottom 100 px) with ImageMagick.
+the crop (top 64 px, bottom 100 px) with ImageMagick. Assets are cached for a
+day, so bump the `?v=` query on replaced screenshots and on `app.js` when it
+changes.
 
 ## Deploy on Cloudflare
 
