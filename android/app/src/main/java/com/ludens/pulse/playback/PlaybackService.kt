@@ -9,16 +9,17 @@ import com.ludens.pulse.ui.Spectrum
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class PlaybackService : MediaSessionService() {
-    private var audioSessionId = 0
     private var mediaSession: MediaSession? = null
 
     override fun onCreate() {
         super.onCreate()
 
-        audioSessionId = (getSystemService(android.media.AudioManager::class.java)).generateAudioSessionId()
+        val sessionId = (getSystemService(android.media.AudioManager::class.java)).generateAudioSessionId()
 
         val player = ExoPlayer.Builder(this, TapRenderersFactory(this)).build().apply {
-            setAudioSessionId(audioSessionId)
+            // Use the local, not audioSessionId: inside apply this name would
+            // resolve to ExoPlayer's own property and the setter would be a no-op.
+            setAudioSessionId(sessionId)
             setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -29,7 +30,7 @@ class PlaybackService : MediaSessionService() {
             setHandleAudioBecomingNoisy(true)
         }
 
-        EqualizerManager.attach(this, audioSessionId)
+        EqualizerManager.attach(this, sessionId)
         player.addListener(object : androidx.media3.common.Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
 
