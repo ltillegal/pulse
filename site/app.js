@@ -104,6 +104,23 @@ if (themePicker && themeShot) {
 /* Latest versions and download links. The HTML carries working fallbacks;
    this only refreshes them from the same manifest the apps use. */
 const manifestUrl = "https://raw.githubusercontent.com/ltillegal/pulse-builds/main/latest.json";
+
+/* The manifest is remote: never let it point the official download buttons
+   at an arbitrary origin. Keep the static HTML href as the fallback. */
+function trustedDownloadUrl(raw, platform) {
+  try {
+    const url = new URL(raw, window.location.href);
+    if (url.protocol !== "https:") return null;
+    if (url.hostname !== "github.com") return null;
+    const prefix = "/ltillegal/pulse-builds/releases/download/";
+    return platform === "android" || platform === "ios"
+      ? (url.pathname.startsWith(prefix) ? url.href : null)
+      : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 fetch(manifestUrl, { cache: "no-store" })
   .then((res) => (res.ok ? res.json() : null))
   .then((data) => {
@@ -111,15 +128,17 @@ fetch(manifestUrl, { cache: "no-store" })
     if (data.versionName) {
       document.querySelectorAll(".js-android-version").forEach((el) => { el.textContent = data.versionName; });
     }
-    if (data.apkUrl) {
-      document.querySelectorAll('[data-download="android"]').forEach((el) => { el.href = data.apkUrl; });
+    const apkUrl = trustedDownloadUrl(data.apkUrl, "android");
+    if (apkUrl) {
+      document.querySelectorAll('[data-download="android"]').forEach((el) => { el.href = apkUrl; });
     }
     if (data.ios) {
       if (data.ios.versionName) {
         document.querySelectorAll(".js-ios-version").forEach((el) => { el.textContent = data.ios.versionName; });
       }
-      if (data.ios.ipaUrl) {
-        document.querySelectorAll('[data-download="ios"]').forEach((el) => { el.href = data.ios.ipaUrl; });
+      const ipaUrl = trustedDownloadUrl(data.ios.ipaUrl, "ios");
+      if (ipaUrl) {
+        document.querySelectorAll('[data-download="ios"]').forEach((el) => { el.href = ipaUrl; });
       }
     }
   })

@@ -7,7 +7,7 @@
   <meta property="og:title" content="OndaPlayer — your music. your sound.">
   <meta property="og:description" content="Offline music player for Android &amp; iOS. FFT visualizer, equalizer, ReplayGain, crossfade, CUE albums, seven themes, nine languages.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://ondaplayer.pages.dev/assets/og-en.png?v=2">
+  <meta property="og:image" content="https://ondaplayer.pages.dev/assets/og-en.png?v=3">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:url" content="https://ondaplayer.pages.dev/">
@@ -15,7 +15,7 @@
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="ru_RU">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://ondaplayer.pages.dev/assets/og-en.png?v=2">
+  <meta name="twitter:image" content="https://ondaplayer.pages.dev/assets/og-en.png?v=3">
   <meta name="theme-color" content="#01141b">
   <link rel="canonical" href="https://ondaplayer.pages.dev/">
   <link rel="icon" type="image/png" href="/assets/favicon.png">
@@ -115,7 +115,7 @@
           <div class="phone phone-front">
             <div class="phone-screen">
               <div class="phone-status"><span>9:41</span><svg class="battery" viewBox="0 0 26 12" aria-hidden="true"><rect x="0.7" y="0.7" width="20.6" height="10.6" rx="3" fill="none" stroke="currentColor"/><rect x="3" y="3" width="15.2" height="6" rx="1.5" fill="currentColor"/><path d="M23 4v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-              <img src="/assets/player.jpg" width="720" height="1171" alt="OndaPlayer now playing screen with album art, spectrum wave and playback controls">
+              <img src="/assets/player.jpg" width="720" height="1171" alt="OndaPlayer now playing screen with spectrum wave and tape-deck controls">
             </div>
           </div>
         </div>
@@ -165,8 +165,13 @@
           <h3>Seven themes</h3>
           <p>Blue, Dark, Light, Magenta, Green, Red and Orange — switchable in Settings.</p>
         </article>
+        <article class="card reveal">
+          <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"></rect><circle cx="8" cy="12" r="2"></circle><circle cx="16" cy="12" r="2"></circle><path d="M8 16h8"></path></svg></div>
+          <h3>Player tab</h3>
+          <p>Now playing has its own tab on both platforms. On Android it opens a five-key tape-deck transport with queue, rewind, play/pause, fast-forward and visualizer.</p>
+        </article>
       </div>
-      <p class="fine reveal network-note">Network access is used only for update checks and the online genre lookup. For tracks without a genre tag, the title, artist and album go to Apple's iTunes Search API; the lookup is on by default and can be switched off in Settings → Visual → Look up genre online.</p>
+      <p class="fine reveal network-note">Network access is used only for update checks and the online genre lookup. For tracks without a genre tag, the title, artist and album are sent to MusicBrainz, Apple's iTunes Search API and English Wikipedia, in that order; the lookup is on by default and can be switched off in Settings → Visual → Look up genre online.</p>
     </div>
   </section>
 
@@ -275,7 +280,7 @@
     <div class="wrap">
       <p class="eyebrow reveal">Download</p>
       <h2 class="reveal">Free and open source</h2>
-      <p class="section-lead reveal">The Android APK and the iOS IPA are hosted on GitHub. Both apps check for updates automatically. Android has an optional Full unlock; iOS currently includes every feature free.</p>
+      <p class="section-lead reveal">The Android APK and the iOS IPA are hosted on GitHub. Both apps check for updates automatically. Android has an optional Full unlock; iOS includes every feature free.</p>
 
       <div class="downloads two">
         <a class="download reveal" data-download="android" href="https://github.com/ltillegal/pulse-builds/releases/download/v1.9.47/OndaPlayer-1.9.47.apk" target="_blank" rel="noopener">
@@ -299,14 +304,14 @@
     <div class="wrap">
       <p class="eyebrow reveal">Android Full</p>
       <h2 class="reveal">Unlock the full player</h2>
-      <p class="section-lead reveal">Android has a Free version and an optional Full unlock. iOS includes all these extras free for now.</p>
+      <p class="section-lead reveal">Android has a Free version and an optional Full unlock. iOS includes all these extras free.</p>
 
       <table class="price-table reveal">
         <thead>
           <tr><th>Feature</th><th>Free</th><th>Android Full</th></tr>
         </thead>
         <tbody>
-          <tr><td>Player, library, playlists, themes, languages and updates</td><td>✓</td><td>✓</td></tr>
+          <tr><td>Player tab, tape deck, library, playlists, themes, languages and updates</td><td>✓</td><td>✓</td></tr>
           <tr><td>Equalizer, ReplayGain and crossfade</td><td>—</td><td>✓</td></tr>
           <tr><td>Online genre lookup</td><td>—</td><td>✓</td></tr>
           <tr><td>Sleeve on track and Curve inside sleeve</td><td>—</td><td>✓</td></tr>
