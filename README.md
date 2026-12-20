@@ -10,11 +10,21 @@ control it from the lock screen, collect playlists. Seven colour themes ported f
 - **Library** — songs, albums (grouped by artist), artists and smart lists (recently added,
   recently played, most played, long tracks), search, embedded artwork.
 - **Player** — play/pause, next/previous, scrubbing, queue, background playback, lock screen
-  and headphone controls. The now-playing panel is a smooth spectrum wave; **Sleeve on track**
-  (default on) shows the album cover as a semi-transparent layer behind the wave, and without
-  artwork the wave is shown on its own. The sleeve also stays in the library and mini player. The **Player** item in the bottom navigation opens the now-playing screen on both platforms.
+  and headphone controls. The now-playing panel can be a spectrum wave, bars or a pair of analog
+  VU meters; **Sleeve on track** (default on) shows the album cover as a semi-transparent layer
+  behind the wave, and without artwork the wave is shown on its own. The sleeve also stays in the
+  library and mini player. The **Player** item in the bottom navigation opens the now-playing
+  screen on both platforms.
+- **Playlist** — the full queue opens from the top-right Playlist button or the tape-deck
+  **QUEUE** key. The header shows the current track's folder (album for older iOS imports), and
+  the rows support manual drag reordering. **SORT** switches between file-name order and
+  alphabetical order; the current track keeps playing throughout. The classic five-key tape deck
+  has QUEUE, REW, PLAY/PAUSE, F.FWD and VISUAL; the playlist keeps four transport keys.
+- **Startup** — the last track is restored paused at 0:00 with a queue from its folder (album
+  fallback for older iOS imports); the app opens on the Player. A background library check runs
+  when the library is stale or changed.
 - **Audio extras** — genre label (read from tags; FLAC/MP3/MP4/ALAC metadata) with the
-  LudensScope genre corridor anchored to the live level; the **Visual** section holds **Sleeve on track**, **Curve inside sleeve** (the live curve is clamped to the p10–p90 band) and **Look up genre online** (iTunes Search API fills a missing genre tag; the result is cached per track), 5-band equalizer with presets,
+  LudensScope genre corridor anchored to the live level; the **Visual** section holds **Sleeve on track**, **Curve inside sleeve** (the live curve is clamped to the p10–p90 band) and **Look up genre online** (MusicBrainz, iTunes Search API and English Wikipedia are queried in that order to fill a missing genre tag; the result is cached per track), 5-band equalizer with presets,
   ReplayGain (FLAC/MP3 tags, attenuation only) and crossfade fades. On Android these advanced audio options and the visual options above are part of Full; on iOS they are included for free.
 - **Playlists** — create, add from the library, drag to reorder, remove tracks.
 - **Track deletion** — from the context menu with confirmation; shared CUE files are kept.
@@ -96,7 +106,8 @@ cd android && ./gradlew assembleDebug     # app/build/outputs/apk/debug/app-debu
 
 iOS imports files, while Android scans the library in place. Android additionally has
 folder/genre/year categories, sorting, m3u import and in-app updates; both platforms have the
-wave visualizer, equalizer, ReplayGain and crossfade. The Android scanner also fills missing
+wave/bars/VU visualizer, five-key tape deck, full-screen Playlist with sorting and drag
+reordering, equalizer, ReplayGain and crossfade. The Android scanner also fills missing
 genres from the file tags (Huawei MediaStore hides the genre column), so a rescan populates
 the Genres category and the player label.
 

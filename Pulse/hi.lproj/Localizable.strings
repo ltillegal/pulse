@@ -82,3 +82,18 @@
 "Player" = "प्लेयर";
 "Nothing playing" = "कुछ नहीं चल रहा";
 "Pick a track in the Library." = "लाइब्रेरी से कोई ट्रैक चुनें।";
+
+"Library storage" = "लाइब्रेरी संग्रहण";
+"Library store reset" = "संगीत लाइब्रेरी खोली नहीं जा सकी। पिछला संग्रह Application Support/library-backups में ले जाया गया और नई लाइब्रेरी बनाई गई।";
+"Library store unavailable" = "संगीत लाइब्रेरी खोली या रीसेट नहीं जा सकी। ऐप दोबारा इंस्टॉल करने तक बदलाव सहेजे नहीं जाएँगे।";
+"Haptic feedback" = "स्पर्शीय प्रतिक्रिया";
+"Next" = "अगला";
+"Previous" = "पिछला";
+"Queue" = "कतार";
+"Now playing" = "अभी चल रहा है";
+"Close" = "बंद करें";
+"Playlist" = "प्लेलिस्ट";
+"Sort" = "क्रमबद्ध करें";
+"Track name" = "ट्रैक नाम";
+"Alphabetical" = "वर्णानुक्रम";
+"Hold ≡ and drag" = "≡ दबाकर खींचें";

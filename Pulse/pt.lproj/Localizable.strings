@@ -82,3 +82,18 @@
 "Player" = "Reprodutor";
 "Nothing playing" = "Nada em reprodução";
 "Pick a track in the Library." = "Escolha uma faixa na biblioteca.";
+
+"Library storage" = "Armazenamento da biblioteca";
+"Library store reset" = "Não foi possível abrir a biblioteca de música. O armazenamento anterior foi movido para Application Support/library-backups e uma nova biblioteca foi criada.";
+"Library store unavailable" = "Não foi possível abrir ou reiniciar a biblioteca de música. As alterações não serão salvas até reinstalar o app.";
+"Haptic feedback" = "Resposta háptica";
+"Next" = "Próximo";
+"Previous" = "Anterior";
+"Queue" = "Fila";
+"Now playing" = "Reproduzindo agora";
+"Close" = "Fechar";
+"Playlist" = "Playlist";
+"Sort" = "Ordenar";
+"Track name" = "Nome da faixa";
+"Alphabetical" = "Alfabético";
+"Hold ≡ and drag" = "Segure ≡ e arraste";

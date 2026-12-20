@@ -124,6 +124,106 @@ class PulseUITests: XCTestCase {
                       "Player tab should show the now playing screen")
     }
 
+    func testStartupRestoresLastTrackPaused() throws {
+        try XCTSkipUnless(l10n.language == "en", "startup check is English-only")
+
+        app.terminate()
+        app.launchArguments = [
+            "-seed-cue",
+            "-appLanguage=en",
+            "-AppleLanguages", "(en)",
+            "-AppleLocale", "en_US",
+            "-tab=0"
+        ]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 20))
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("Part")
+        let track = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Part One")).firstMatch
+        XCTAssertTrue(track.waitForExistence(timeout: 20))
+        track.tap()
+        XCTAssertTrue(app.buttons["miniPlayerOpen"].waitForExistence(timeout: 20))
+        sleep(2)
+        app.terminate()
+
+        app.launchArguments = [
+            "-appLanguage=en",
+            "-AppleLanguages", "(en)",
+            "-AppleLocale", "en_US"
+        ]
+        app.launch()
+        let elapsed = app.staticTexts["playerElapsed"]
+        XCTAssertTrue(elapsed.waitForExistence(timeout: 20), "cold start should open the Player")
+        XCTAssertEqual(elapsed.label, "0:00", "restored track should start from the beginning")
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 5), "restored player should be paused")
+        XCTAssertTrue(app.staticTexts["Part One"].firstMatch.exists, "last track should be restored")
+        XCTAssertTrue(app.staticTexts["Part Two"].waitForExistence(timeout: 5), "folder/album queue should be rebuilt")
+    }
+
+    func testQueueOpensPlaylistAndVisualModes() throws {
+        try XCTSkipUnless(l10n.language == "en", "queue/playlist check uses English labels")
+        app.terminate()
+        app.launchArguments += ["-seed-cue"]
+        app.launch()
+
+        XCTAssertTrue(app.navigationBars[l10n.libraryHeading].waitForExistence(timeout: 20))
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 3) {
+            search.tap()
+            _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
+        }
+        search.typeText("Part")
+
+        let track = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Part One")).firstMatch
+        XCTAssertTrue(track.waitForExistence(timeout: 20), "seeded track did not appear")
+        track.tap()
+
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.waitForExistence(timeout: 1) {
+            for title in ["Search", "Done", "Return"] where keyboard.buttons[title].exists {
+                keyboard.buttons[title].tap()
+                break
+            }
+        }
+
+        let playerTab = app.tabBars.buttons.element(boundBy: 2)
+        playerTab.tap()
+        XCTAssertTrue(app.staticTexts["playerElapsed"].waitForExistence(timeout: 10))
+
+        let queueKey = app.buttons["Queue"]
+        XCTAssertTrue(queueKey.waitForExistence(timeout: 10), "deck Queue key is missing")
+        queueKey.tap()
+
+        XCTAssertTrue(app.staticTexts["Playlist"].waitForExistence(timeout: 10),
+                      "Queue should open the Playlist screen")
+        let sort = app.buttons["playlistSort"]
+        XCTAssertTrue(sort.waitForExistence(timeout: 5), "SORT button is missing")
+        sort.tap()
+        let alphabetical = app.buttons["ALPHABETICAL"]
+        XCTAssertTrue(alphabetical.waitForExistence(timeout: 5), "SORT menu is missing")
+        alphabetical.tap()
+
+        let close = app.buttons["playlistClose"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "Playlist close button is missing")
+        close.tap()
+
+        let visual = app.buttons["Visual"]
+        XCTAssertTrue(visual.waitForExistence(timeout: 5), "Visual key is missing")
+        var sawBars = false
+        for _ in 0..<3 {
+            visual.tap()
+            if app.staticTexts["BARS"].waitForExistence(timeout: 2) {
+                sawBars = true
+                break
+            }
+        }
+        XCTAssertTrue(sawBars, "BARS visual mode should be reachable")
+    }
+
     func testPlaybackStarts() throws {
         app.terminate()
         app.launchArguments += ["-seed-cue"]

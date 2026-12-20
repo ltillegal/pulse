@@ -83,9 +83,24 @@ import com.ludens.pulse.data.TrackEntity
 import com.ludens.pulse.playback.PlaybackViewModel
 import com.ludens.pulse.ui.theme.Palette
 import com.ludens.pulse.ui.theme.palette
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 
 private const val ROUTE_HOME = "home"
+
+/// Huawei's CursorWindow occasionally invalidates a large live query while a
+/// background scan commits. Retry the Room flow instead of crashing the app.
+private fun <T> Flow<T>.retryCursorWindow(): Flow<T> = retryWhen { cause, _ ->
+    val message = cause.message.orEmpty()
+    if (cause is IllegalStateException && message.contains("CursorWindow")) {
+        delay(250)
+        true
+    } else {
+        false
+    }
+}
 
 @Composable
 fun LibraryScreen(player: PlaybackViewModel) {
@@ -93,7 +108,7 @@ fun LibraryScreen(player: PlaybackViewModel) {
     val app = context.applicationContext as PulseApplication
     val palette = app.settings.theme.palette()
 
-    val tracks by app.database.dao().tracks().collectAsStateWithLifecycle(initialValue = emptyList())
+    val tracks by app.database.dao().tracks().retryCursorWindow().collectAsStateWithLifecycle(initialValue = emptyList())
     val playlists by app.database.dao().playlists().collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
 

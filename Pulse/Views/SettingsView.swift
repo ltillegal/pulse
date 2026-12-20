@@ -85,6 +85,12 @@ struct SettingsView: View {
                     Toggle(L10n.t("Crossfade"), isOn: $audio.crossfadeEnabled)
                         .tint(theme.accent)
                         .accessibilityIdentifier("crossfadeToggle")
+                    Toggle(L10n.t("Haptic feedback"), isOn: Binding(
+                        get: { Haptics.isEnabled },
+                        set: { Haptics.isEnabled = $0 }
+                    ))
+                    .tint(theme.accent)
+                    .accessibilityIdentifier("hapticsToggle")
                     if audio.crossfadeEnabled {
                         Picker(L10n.t("Crossfade length"), selection: $audio.crossfadeSeconds) {
                             ForEach(AudioSettings.crossfadeChoices, id: \.self) { seconds in

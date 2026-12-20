@@ -4,10 +4,22 @@ import MediaPlayer
 import UIKit
 import Combine
 
+enum QueueSort {
+    case fileName
+    case title
+}
+
 /// Audio pipeline: player node -> equalizer -> mixer -> output. The mixer tap feeds the
 /// FFT visualizer; ReplayGain and the crossfade fade are applied as node volume.
 @MainActor
 final class PlayerEngine: NSObject, ObservableObject {
+    nonisolated static let lastTrackKey = "playback.lastTrackId"
+
+    nonisolated static var storedLastTrackId: String? {
+        let value = UserDefaults.standard.string(forKey: lastTrackKey)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return (value?.isEmpty ?? true) ? nil : value
+    }
     @Published private(set) var current: Track?
     /// Genre resolved from the internet for the current tagless track.
     @Published private(set) var resolvedGenre: String?
@@ -121,10 +133,19 @@ final class PlayerEngine: NSObject, ObservableObject {
         guard frames > 0, channels > 0 else { return }
         store.configure(sampleRate: buffer.format.sampleRate)
         var mono = [Float](repeating: 0, count: frames)
+        var sumSquaresLeft: Float = 0
+        var sumSquaresRight: Float = 0
         for channel in 0..<channels {
             let source = data[channel]
             for index in 0..<frames {
-                mono[index] += source[index]
+                let value = source[index]
+                mono[index] += value
+                if channel == 0 {
+                    sumSquaresLeft += value * value
+                }
+                if channel == 1 || channels == 1 {
+                    sumSquaresRight += value * value
+                }
             }
         }
         let scale = 1 / Float(channels)
@@ -132,6 +153,10 @@ final class PlayerEngine: NSObject, ObservableObject {
             mono[index] *= scale
         }
         store.push(samples: mono)
+        let minDb: Float = 1e-9
+        let leftDb = 20 * log10(sqrt(sumSquaresLeft / Float(max(frames, 1))) + minDb) + 9
+        let rightDb = 20 * log10(sqrt(sumSquaresRight / Float(max(frames, 1))) + minDb) + 9
+        store.pushVu(left: leftDb, right: rightDb)
     }
 
     // MARK: - Playback
@@ -141,6 +166,75 @@ final class PlayerEngine: NSObject, ObservableObject {
         queue = tracks
         queueIndex = index
         start(tracks[index])
+    }
+
+    /// Restores the last track and its queue without starting playback.
+    func restore(_ tracks: [Track], startAt index: Int = 0) {
+        guard !tracks.isEmpty, tracks.indices.contains(index) else { return }
+        queue = tracks
+        queueIndex = index
+        start(tracks[index], autoplay: false)
+    }
+
+    /// Sorts the live queue (and therefore Up Next) while keeping the current
+    /// track/audio untouched. File-name order restores album-like order;
+    /// title order is alphabetical.
+    func sortQueue(by sort: QueueSort) {
+        guard queue.count > 1 else { return }
+        let currentId = current?.id
+        switch sort {
+        case .fileName:
+            queue = queue.sorted { first, second in
+                let order = first.fileName.localizedStandardCompare(second.fileName)
+                if order != .orderedSame { return order == .orderedAscending }
+                return first.cueStart < second.cueStart
+            }
+        case .title:
+            queue = queue.sorted { first, second in
+                let order = first.title.localizedCaseInsensitiveCompare(second.title)
+                if order != .orderedSame { return order == .orderedAscending }
+                return first.fileName.localizedStandardCompare(second.fileName) == .orderedAscending
+            }
+        }
+        if let currentId, let index = queue.firstIndex(where: { $0.id == currentId }) {
+            queueIndex = index
+        } else {
+            queueIndex = min(queueIndex, max(queue.count - 1, 0))
+        }
+    }
+
+    /// Reorders the queue by a manual drag. The current audio item keeps
+    /// playing; only its queue index is remapped.
+    func reorderQueue(from: Int, to: Int) {
+        guard queue.count > 1,
+              queue.indices.contains(from),
+              queue.indices.contains(to),
+              from != to else { return }
+        let oldIndex = queueIndex
+        let moved = queue.remove(at: from)
+        queue.insert(moved, at: to)
+        let newIndex: Int
+        if oldIndex == from {
+            newIndex = to
+        } else if from < oldIndex && to >= oldIndex {
+            newIndex = oldIndex - 1
+        } else if from > oldIndex && to <= oldIndex {
+            newIndex = oldIndex + 1
+        } else {
+            newIndex = oldIndex
+        }
+        queueIndex = min(max(newIndex, 0), max(queue.count - 1, 0))
+    }
+
+    /// Removes every queued entry for a track deleted from the library.
+    func removeFromQueue(id: String) {
+        guard let removed = queue.firstIndex(where: { $0.id == id }) else { return }
+        queue.removeAll { $0.id == id }
+        if removed < queueIndex {
+            queueIndex -= 1
+        } else if queueIndex >= queue.count {
+            queueIndex = 0
+        }
     }
 
     func toggle() {
@@ -250,7 +344,7 @@ final class PlayerEngine: NSObject, ObservableObject {
         updateNowPlaying()
     }
 
-    private func start(_ track: Track) {
+    private func start(_ track: Track, autoplay: Bool = true) {
         playbackGeneration += 1
         let generation = playbackGeneration
         timer?.invalidate()
@@ -268,7 +362,7 @@ final class PlayerEngine: NSObject, ObservableObject {
 
         let url = Importer.fileURL(for: track)
         guard let opened = try? AVAudioFile(forReading: url) else {
-            updateNowPlaying()
+            failStart()
             return
         }
         file = opened
@@ -278,8 +372,7 @@ final class PlayerEngine: NSObject, ObservableObject {
         do {
             try startEngine(for: opened)
         } catch {
-            file = nil
-            updateNowPlaying()
+            failStart()
             return
         }
 
@@ -293,7 +386,7 @@ final class PlayerEngine: NSObject, ObservableObject {
         }
         let frames = AVAudioFrameCount(max(0, endFrame - startFrame))
         guard frames > 0 else {
-            updateNowPlaying()
+            failStart()
             return
         }
 
@@ -304,11 +397,35 @@ final class PlayerEngine: NSObject, ObservableObject {
                 self.next()
             }
         }
-        playerNode.play()
-        isPlaying = true
-        playResumedAt = Date()
-        applyVolume()
-        startTimer()
+        UserDefaults.standard.set(track.id, forKey: Self.lastTrackKey)
+        if autoplay {
+            playerNode.play()
+            isPlaying = true
+            playResumedAt = Date()
+            applyVolume()
+            startTimer()
+        } else {
+            isPlaying = false
+            playResumedAt = nil
+            applyVolume()
+        }
+        updateNowPlaying()
+    }
+
+    /// A track that never started must not stay selected as "current": resume()
+    /// cannot reopen it and Widget/RootView would count it as a play.
+    private func failStart() {
+        file = nil
+        fileDuration = 0
+        isPlaying = false
+        stopTimer()
+        current = nil
+        resolvedGenre = nil
+        genreLookupTask?.cancel()
+        elapsed = 0
+        positionBase = 0
+        playResumedAt = nil
+        MPNowPlayingInfoCenter.default().playbackState = .stopped
         updateNowPlaying()
     }
 
@@ -374,7 +491,7 @@ final class PlayerEngine: NSObject, ObservableObject {
         genreLookupTask?.cancel()
         resolvedGenre = nil
         let tag = (track.genre ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard tag.isEmpty, settings.lookupGenreOnline else { return }
+        guard GenreLookup.isUnknownGenre(tag), settings.lookupGenreOnline else { return }
         if let cached = GenreLookup.cached(for: track.id) {
             resolvedGenre = cached
             return

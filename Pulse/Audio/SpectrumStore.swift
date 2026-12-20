@@ -7,6 +7,8 @@ final class SpectrumStore: ObservableObject {
     @Published private(set) var bars: [Float] = []
     @Published private(set) var peaks: [Float] = []
     @Published private(set) var anchorDb: Float = -60
+    @Published private(set) var vuLeftDb: Float = -20
+    @Published private(set) var vuRightDb: Float = -20
     @Published private(set) var active = false
 
     private let fftSize = 1024
@@ -32,6 +34,8 @@ final class SpectrumStore: ObservableObject {
     private var real = [Float](repeating: 0, count: 1024)
     private var imag = [Float](repeating: 0, count: 1024)
     private var lastPublish = Date.distantPast
+    private var vuSmoothLeft: Float = -20
+    private var vuSmoothRight: Float = -20
 
     init() {
         configure(sampleRate: 44100)
@@ -88,12 +92,35 @@ final class SpectrumStore: ObservableObject {
             peakHold[bar] = 0
         }
         lastPublish = .distantPast
+        vuSmoothLeft = -20
+        vuSmoothRight = -20
         lock.unlock()
         DispatchQueue.main.async { [weak self] in
             self?.bars = []
             self?.peaks = []
             self?.anchorDb = -60
+            self?.vuLeftDb = -20
+            self?.vuRightDb = -20
             self?.active = false
+        }
+    }
+
+    /// Feeds one RMS reading per channel from the player's mixer tap. 0 VU is
+    /// calibrated around -9 LUFS, matching the Android meter.
+    func pushVu(left: Float, right: Float) {
+        let targetLeft = min(max(left, -20), 3)
+        let targetRight = min(max(right, -20), 3)
+        lock.lock()
+        let alphaLeft: Float = targetLeft > vuSmoothLeft ? 0.34 : 0.08
+        let alphaRight: Float = targetRight > vuSmoothRight ? 0.34 : 0.08
+        vuSmoothLeft += (targetLeft - vuSmoothLeft) * alphaLeft
+        vuSmoothRight += (targetRight - vuSmoothRight) * alphaRight
+        let leftValue = vuSmoothLeft
+        let rightValue = vuSmoothRight
+        lock.unlock()
+        DispatchQueue.main.async { [weak self] in
+            self?.vuLeftDb = leftValue
+            self?.vuRightDb = rightValue
         }
     }
 

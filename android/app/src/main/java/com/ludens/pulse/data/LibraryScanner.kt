@@ -4,15 +4,22 @@ import android.content.ContentUris
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Process
 import android.provider.MediaStore
+import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
 
 /// Builds the library from what is already on the phone: MediaStore audio plus CUE sheets.
 /// Files are never copied into the app.
-class LibraryScanner(private val context: Context, private val dao: PulseDao) {
+class LibraryScanner(private val context: Context, private val database: PulseDatabase) {
+
+    private val dao = database.dao()
+    private val scanMutex = Mutex()
 
     private data class AudioRow(
         val uri: String,
@@ -26,7 +33,14 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
         val year: Int
     )
 
-    suspend fun scan(): Int = withContext(Dispatchers.IO) {
+    suspend fun scan(): Int = scanMutex.withLock {
+        scanInternal()
+    }
+
+    private suspend fun scanInternal(): Int = withContext(Dispatchers.IO) {
+        val oldPriority = Process.getThreadPriority(Process.myTid())
+        runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }
+        try {
         val encoding = TagEncoding.fromId(AppSettings(context).tagEncoding)
         val indexed = queryAudioSafe(encoding)
         val audio = indexed + queryLooseFiles(audioPaths = indexed.map { it.path }.toSet())
@@ -39,7 +53,7 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
             val parsed = parseCue(cueFile, byPath, byFileName, encoding)
             if (parsed != null) {
                 tracks += parsed.tracks
-                usedPaths += parsed.audioPath
+                usedPaths += parsed.audioPaths
             }
         }
 
@@ -67,28 +81,141 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
                 )
             }
 
-        // Keep play statistics and "added" dates across rescans.
-        val existing = dao.tracksOnce().associateBy { it.id }
-        val merged = tracks.map { fresh ->
-            val old = existing[fresh.id]
-            if (old == null) {
-                fresh
-            } else {
-                fresh.copy(
-                    playCount = old.playCount,
-                    lastPlayedAt = old.lastPlayedAt,
-                    addedAt = old.addedAt,
-                    artworkUri = fresh.artworkUri ?: old.artworkUri
+        // Keep play statistics, "added" dates and playlist references across
+        // rescans. MediaStore IDs can change after an SD-card remount; in that
+        // case keep the old app ID (and its URI updates), matching by path and
+        // CUE start instead of replacing the whole row.
+        val existingTracks = dao.tracksOnce()
+        val existing = existingTracks.associateBy { it.id }
+        val existingByPath = existingTracks.groupBy { it.path }
+        val usedExistingIds = mutableSetOf<String>()
+        val merged = mutableListOf<TrackEntity>()
+
+        for (fresh in tracks) {
+            val exact = existing[fresh.id]
+            if (exact != null) {
+                usedExistingIds += exact.id
+                merged += fresh.copy(
+                    playCount = exact.playCount,
+                    lastPlayedAt = exact.lastPlayedAt,
+                    addedAt = exact.addedAt,
+                    artworkUri = fresh.artworkUri ?: exact.artworkUri
                 )
+                continue
+            }
+
+            val sameFile = existingByPath[fresh.path]?.firstOrNull { old ->
+                old.id !in usedExistingIds && old.startMs == fresh.startMs
+            }
+            if (sameFile != null) {
+                usedExistingIds += sameFile.id
+                merged += fresh.copy(
+                    id = sameFile.id,
+                    uri = fresh.uri,
+                    playCount = sameFile.playCount,
+                    lastPlayedAt = sameFile.lastPlayedAt,
+                    addedAt = sameFile.addedAt,
+                    artworkUri = fresh.artworkUri ?: sameFile.artworkUri
+                )
+            } else {
+                merged += fresh
             }
         }
         val newIds = merged.map { it.id }.toSet()
+        val removed = existingTracks.map { it.id }.filter { it !in newIds }
 
-        dao.updateAll(merged.filter { it.id in existing })
-        dao.insertAll(merged.filter { it.id !in existing })
-        existing.keys.filter { it !in newIds }.forEach { dao.deleteTrack(it) }
+        // One transaction and one invalidation for the whole scan. Updating
+        // existing rows in place avoids CASCADE deletions from playlists.
+        database.withTransaction {
+            val updated = merged.filter { it.id in existing }
+            val inserted = merged.filter { it.id !in existing }
+            if (updated.isNotEmpty()) dao.updateAll(updated)
+            if (inserted.isNotEmpty()) dao.insertAll(inserted)
+            removed.chunked(500).forEach { ids -> dao.deleteTracks(ids) }
+        }
 
+        runCatching {
+            LibraryScanMeta.record(context, mediaStoreSignature())
+        }
         merged.size
+        } finally {
+            runCatching { Process.setThreadPriority(oldPriority) }
+        }
+    }
+
+    /// Resolves current MediaStore audio URIs for the given file paths. Used
+    /// while restoring the last track: MediaStore IDs can change after a
+    /// remount while the app's rows still point at the old IDs.
+    suspend fun resolveMediaStoreUris(paths: Collection<String>): Map<String, String> =
+        withContext(Dispatchers.IO) {
+            if (paths.isEmpty()) return@withContext emptyMap()
+            val result = mutableMapOf<String, String>()
+            paths.toSet().chunked(400).forEach { chunk ->
+                runCatching {
+                    val placeholders = chunk.joinToString(",") { "?" }
+                    context.contentResolver.query(
+                        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                        arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.DATA),
+                        "${MediaStore.Audio.Media.DATA} IN ($placeholders)",
+                        chunk.toTypedArray(),
+                        null
+                    )?.use { cursor ->
+                        val idIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+                        val dataIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
+                        while (cursor.moveToNext()) {
+                            val path = cursor.getString(dataIndex) ?: continue
+                            val uri = ContentUris.withAppendedId(
+                                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                                cursor.getLong(idIndex)
+                            ).toString()
+                            result[path] = uri
+                        }
+                    }
+                }
+            }
+            result
+        }
+
+    /// Cheap change detector for the startup check: audio row count, newest
+    /// modification time and total duration. The 24h fallback in the app covers
+    /// anything this signature cannot see (loose files, CUE changes).
+    suspend fun mediaStoreSignature(): String = withContext(Dispatchers.IO) {
+        val audio = runCatching {
+            var count = 0
+            var maxModified = 0L
+            var totalDuration = 0L
+            var idSum = 0L
+            var idXor = 0L
+            context.contentResolver.query(
+                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                arrayOf(
+                    MediaStore.Audio.Media._ID,
+                    MediaStore.Audio.Media.DATE_MODIFIED,
+                    MediaStore.Audio.Media.DURATION
+                ),
+                "${MediaStore.Audio.Media.IS_MUSIC} != 0",
+                null,
+                null
+            )?.use { cursor ->
+                val idIndex = cursor.getColumnIndex(MediaStore.Audio.Media._ID)
+                val modifiedIndex = cursor.getColumnIndex(MediaStore.Audio.Media.DATE_MODIFIED)
+                val durationIndex = cursor.getColumnIndex(MediaStore.Audio.Media.DURATION)
+                while (cursor.moveToNext()) {
+                    count++
+                    if (idIndex >= 0) {
+                        val id = cursor.getLong(idIndex)
+                        idSum += id
+                        idXor = idXor xor id
+                    }
+                    if (modifiedIndex >= 0) {
+                        maxModified = maxOf(maxModified, cursor.getLong(modifiedIndex))
+                    }
+                    if (durationIndex >= 0) totalDuration += cursor.getLong(durationIndex)
+                }
+            }
+            "$count:$maxModified:$totalDuration:$idSum:$idXor"
+        }.getOrDefault("error")
+        audio
     }
 
     /**
@@ -343,42 +470,60 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
         }
     }
 
-    private data class ParsedCue(val audioPath: String, val tracks: List<TrackEntity>)
+    private data class ParsedCue(val audioPaths: Set<String>, val tracks: List<TrackEntity>)
+
+    private data class CueFileBlock(
+        val file: String,
+        val entries: MutableList<Triple<Long, String, String>>,
+        val numbers: MutableList<Int>
+    )
 
     private fun parseCue(cue: File, byPath: Map<String, AudioRow>, byFileName: Map<String, List<AudioRow>>, encoding: TagEncoding): ParsedCue? {
         val text = runCatching { CyrillicText.decodeFile(cue.readBytes(), encoding) }.getOrNull() ?: return null
 
         var albumTitle = ""
         var albumArtist = ""
-        var audioFile = ""
         var currentStart = -1L
         var currentTitle = ""
         var currentPerformer = ""
         var currentNumber = 0
-        val entries = mutableListOf<Triple<Long, String, String>>() // start, title, performer
-        val numbers = mutableListOf<Int>()
 
-        fun flush() {
+        val blocks = mutableListOf<CueFileBlock>()
+        var block: CueFileBlock? = null
+
+        fun flushEntry() {
+            val active = block ?: return
             if (currentStart >= 0) {
-                entries += Triple(currentStart, currentTitle, currentPerformer)
-                numbers += currentNumber
+                active.entries += Triple(currentStart, currentTitle, currentPerformer)
+                active.numbers += currentNumber
             }
             currentStart = -1
             currentTitle = ""
             currentPerformer = ""
         }
 
+        fun flushBlock() {
+            flushEntry()
+            block?.takeIf { it.entries.isNotEmpty() }?.let { blocks += it }
+            block = null
+            currentNumber = 0
+        }
+
         for (raw in text.lines()) {
             val line = raw.trim()
             when {
                 line.startsWith("FILE ", ignoreCase = true) -> {
-                    audioFile = line.substringAfter('"').substringBefore('"').ifEmpty {
-                        line.removePrefix("FILE").trim().split(" ").first()
+                    flushBlock()
+                    val name = line.substringAfter('"').substringBefore('"').ifEmpty {
+                        line.removePrefix("FILE").trim().split(" ").firstOrNull().orEmpty()
+                    }
+                    if (name.isNotEmpty()) {
+                        block = CueFileBlock(name, mutableListOf(), mutableListOf())
                     }
                 }
                 line.startsWith("TRACK ", ignoreCase = true) -> {
-                    flush()
-                    currentNumber = line.split(Regex("\\s+"))[1].toIntOrNull() ?: 0
+                    flushEntry()
+                    currentNumber = line.split(Regex("\\s+")).getOrNull(1)?.toIntOrNull() ?: 0
                 }
                 line.startsWith("TITLE ", ignoreCase = true) -> {
                     val value = line.substringAfter('"').substringBefore('"')
@@ -389,49 +534,58 @@ class LibraryScanner(private val context: Context, private val dao: PulseDao) {
                     if (currentStart >= 0 || currentNumber > 0) currentPerformer = value else albumArtist = value
                 }
                 line.startsWith("INDEX 01", ignoreCase = true) -> {
-                    val stamp = line.substringAfter("INDEX 01").trim()
-                    currentStart = parseTimestamp(stamp)
+                    currentStart = parseTimestamp(line.substringAfter("INDEX 01").trim())
                 }
             }
         }
-        flush()
+        flushBlock()
 
-        if (entries.isEmpty() || audioFile.isEmpty()) return null
+        if (blocks.isEmpty()) return null
 
-        val audioPath = File(cue.parentFile, audioFile).absolutePath
-        val row = byPath[audioPath]
-            ?: byFileName[File(audioFile).name]?.firstOrNull()
-            ?: return null
+        // Full relative path first. A bare filename is only safe when it
+        // identifies exactly one indexed file.
+        val normalizedByPath = byPath.mapKeys { it.key.lowercase() }
+        val tracks = mutableListOf<TrackEntity>()
+        val usedPaths = mutableSetOf<String>()
 
-        val album = albumTitle.ifBlank { row.album }
-        val artist = albumArtist.ifBlank { row.artist }
-        val audioTags = ReplayGainReader.readTags(audioPath, File(audioPath).extension)
-        val genre = row.genre.ifBlank { tagGenre(audioPath, audioTags) }
+        for (entry in blocks) {
+            val audioPath = normalizedByPath[File(cue.parentFile, entry.file).absolutePath.lowercase()]?.path
+                ?: byFileName[File(entry.file).name]?.singleOrNull()?.path
+                ?: continue
+            val row = byPath[audioPath] ?: continue
+            usedPaths += audioPath
 
-        val tracks = entries.mapIndexed { index, (start, title, performer) ->
-            val end = entries.getOrNull(index + 1)?.first ?: row.durationMs
-            TrackEntity(
-                id = "${row.uri}#$start",
-                uri = row.uri,
-                title = title.ifBlank { "Track ${numbers.getOrElse(index) { index + 1 }}" },
-                artist = performer.ifBlank { artist },
-                album = album,
-                durationMs = (end - start).coerceAtLeast(0),
-                artworkUri = folderArt(audioPath) ?: artworkUri(row.albumId),
-                folder = File(audioPath).parent ?: "",
-                genre = genre,
-                year = row.year,
-                format = "cue",
-                sampleRate = flacInfo(audioPath)?.first ?: 0,
-                bitsPerSample = flacInfo(audioPath)?.second ?: 0,
-                startMs = start,
-                endMs = end,
-                trackNumber = numbers.getOrElse(index) { index + 1 },
-                cueFile = cue.name
-            )
+            val album = albumTitle.ifBlank { row.album }
+            val artist = albumArtist.ifBlank { row.artist }
+            val audioTags = ReplayGainReader.readTags(audioPath, File(audioPath).extension)
+            val genre = row.genre.ifBlank { tagGenre(audioPath, audioTags) }
+            val flac = flacInfo(audioPath)
+
+            entry.entries.forEachIndexed { index, (start, title, performer) ->
+                val end = entry.entries.getOrNull(index + 1)?.first ?: row.durationMs
+                tracks += TrackEntity(
+                    id = "${row.uri}#$start",
+                    uri = row.uri,
+                    title = title.ifBlank { "Track ${entry.numbers.getOrElse(index) { index + 1 }}" },
+                    artist = performer.ifBlank { artist },
+                    album = album,
+                    durationMs = (end - start).coerceAtLeast(0),
+                    artworkUri = folderArt(audioPath) ?: artworkUri(row.albumId),
+                    folder = File(audioPath).parent ?: "",
+                    genre = genre,
+                    year = row.year,
+                    format = "cue",
+                    sampleRate = flac?.first ?: 0,
+                    bitsPerSample = flac?.second ?: 0,
+                    startMs = start,
+                    endMs = end,
+                    trackNumber = entry.numbers.getOrElse(index) { index + 1 },
+                    cueFile = cue.name
+                )
+            }
         }
 
-        return ParsedCue(row.path, tracks)
+        return if (tracks.isEmpty()) null else ParsedCue(usedPaths, tracks)
     }
 
     private fun parseTimestamp(value: String): Long {

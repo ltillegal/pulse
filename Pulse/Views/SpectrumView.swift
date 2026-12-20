@@ -176,3 +176,133 @@ struct SpectrumWaveView: View {
         return path
     }
 }
+
+/// Live bar spectrum used by the BARS visual mode. Genre labels are drawn by the
+/// caller, like the Android version; there is no genre corridor in this mode.
+struct SpectrumBarsView: View {
+    @ObservedObject var store: SpectrumStore
+    let color: Color
+    let accent2: Color
+
+    var body: some View {
+        Canvas { context, size in
+            guard size.width > 0, size.height > 0 else { return }
+            let left: CGFloat = 18
+            let right = max(left, size.width - 18)
+            let top: CGFloat = 64
+            let bottom = max(top, size.height - 18)
+            let values = store.active ? store.bars : []
+            let count = values.isEmpty ? 48 : values.count
+            let slot = (right - left) / CGFloat(max(count, 1))
+            let barWidth = max(slot * 0.62, 1.5)
+            for index in 0..<count {
+                let value = CGFloat(values.isEmpty ? 0 : min(max(values[index], 0), 1))
+                let barHeight = max(value * (bottom - top), 2)
+                let x = left + slot * CGFloat(index) + (slot - barWidth) / 2
+                let rect = CGRect(x: x, y: bottom - barHeight, width: barWidth, height: barHeight)
+                let barColor = index % 7 == 3 ? accent2 : color
+                context.fill(
+                    Path(roundedRect: rect, cornerRadius: barWidth / 2),
+                    with: .color(barColor.opacity(store.active ? 0.92 : 0.28))
+                )
+            }
+        }
+    }
+}
+
+/// Two moving-coil VU meters fed by the per-channel RMS values from the mixer.
+/// The artwork is static; only the needles are drawn live. No labels.
+struct VuMetersView: View {
+    @ObservedObject var store: SpectrumStore
+    let playing: Bool
+
+    var body: some View {
+        GeometryReader { geometry in
+            let gap: CGFloat = 10
+            let availableWidth = max((geometry.size.width - gap) / 2, 1)
+            let naturalHeight = availableWidth * 800 / 860
+            let height = min(geometry.size.height, naturalHeight)
+            let width = height * 860 / 800
+            HStack(spacing: gap) {
+                Spacer(minLength: 0)
+                VuMeterView(vuDb: playing ? store.vuLeftDb : -20)
+                    .frame(width: width, height: height)
+                VuMeterView(vuDb: playing ? store.vuRightDb : -20)
+                    .frame(width: width, height: height)
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        }
+    }
+}
+
+private struct VuMeterView: View {
+    let vuDb: Float
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack {
+                Image("vu_meter")
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+                Canvas { context, size in
+                    guard size.width > 0, size.height > 0 else { return }
+                    let pivot = CGPoint(x: size.width * 0.5, y: size.height * 0.57)
+                    let radius = size.width * (154.0 / 430.0)
+                    let angle = vuAngleDegrees(vuDb) * Double.pi / 180
+                    let end = CGPoint(
+                        x: pivot.x + CGFloat(cos(angle)) * radius,
+                        y: pivot.y - CGFloat(sin(angle)) * radius
+                    )
+                    let stroke = max(size.width * 0.0085, 1.2)
+
+                    var shadow = Path()
+                    shadow.move(to: CGPoint(x: pivot.x + stroke * 0.4, y: pivot.y + stroke * 0.7))
+                    shadow.addLine(to: CGPoint(x: end.x + stroke * 0.4, y: end.y + stroke * 0.7))
+                    context.stroke(
+                        shadow,
+                        with: .color(Color.black.opacity(0.33)),
+                        style: StrokeStyle(lineWidth: stroke * 1.25, lineCap: .round)
+                    )
+
+                    var needle = Path()
+                    needle.move(to: pivot)
+                    needle.addLine(to: end)
+                    context.stroke(
+                        needle,
+                        with: .color(Color(red: 21 / 255, green: 18 / 255, blue: 15 / 255)),
+                        style: StrokeStyle(lineWidth: stroke, lineCap: .round)
+                    )
+
+                    let hubRadius = size.width * 0.020
+                    let innerRadius = size.width * 0.007
+                    context.fill(
+                        Path(ellipseIn: CGRect(x: pivot.x - hubRadius, y: pivot.y - hubRadius,
+                                               width: hubRadius * 2, height: hubRadius * 2)),
+                        with: .color(Color(red: 176 / 255, green: 27 / 255, blue: 23 / 255))
+                    )
+                    context.fill(
+                        Path(ellipseIn: CGRect(x: pivot.x - innerRadius, y: pivot.y - innerRadius,
+                                               width: innerRadius * 2, height: innerRadius * 2)),
+                        with: .color(Color(red: 91 / 255, green: 9 / 255, blue: 8 / 255))
+                    )
+                }
+            }
+        }
+    }
+}
+
+private let vuValues: [Float] = [-20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3]
+private let vuAngles: [Double] = [160, 146, 132, 118, 104, 90, 76, 62, 48, 34, 20]
+
+private func vuAngleDegrees(_ db: Float) -> Double {
+    if db <= vuValues[0] { return vuAngles[0] }
+    if db >= vuValues[vuValues.count - 1] { return vuAngles[vuAngles.count - 1] }
+    for index in 1..<vuValues.count where db <= vuValues[index] {
+        let span = vuValues[index] - vuValues[index - 1]
+        let fraction = span <= 0 ? 0 : (db - vuValues[index - 1]) / span
+        return vuAngles[index - 1] + (vuAngles[index] - vuAngles[index - 1]) * Double(fraction)
+    }
+    return vuAngles[vuAngles.count - 1]
+}

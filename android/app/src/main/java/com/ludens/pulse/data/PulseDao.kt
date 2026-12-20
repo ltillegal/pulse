@@ -21,6 +21,24 @@ interface PulseDao {
 
     @Query("SELECT * FROM tracks WHERE uri = :uri LIMIT 1")
     suspend fun trackByUri(uri: String): TrackEntity?
+    @Query("SELECT * FROM tracks WHERE id = :id LIMIT 1")
+    suspend fun trackById(id: String): TrackEntity?
+
+    @Query("SELECT * FROM tracks WHERE lastPlayedAt > 0 ORDER BY lastPlayedAt DESC LIMIT 1")
+    suspend fun mostRecentlyPlayed(): TrackEntity?
+
+    @Query("SELECT * FROM tracks WHERE folder = :folder")
+    suspend fun tracksByFolder(folder: String): List<TrackEntity>
+
+    @Query("SELECT * FROM tracks WHERE path = :path")
+    suspend fun tracksByPath(path: String): List<TrackEntity>
+
+    @Query("DELETE FROM tracks WHERE id IN (:ids)")
+    suspend fun deleteTracks(ids: List<String>)
+
+    @Query("SELECT COUNT(*) FROM tracks")
+    suspend fun trackCount(): Int
+
 
     @Query("DELETE FROM tracks")
     suspend fun clearTracks()

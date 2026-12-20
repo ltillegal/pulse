@@ -1,6 +1,14 @@
 import Foundation
 import Combine
 
+enum VisualMode: String, CaseIterable, Identifiable {
+    case wave
+    case bars
+    case vu
+
+    var id: String { rawValue }
+}
+
 /// Persisted audio options: ReplayGain, crossfade and the equalizer.
 @MainActor
 final class AudioSettings: ObservableObject {
@@ -36,6 +44,9 @@ final class AudioSettings: ObservableObject {
     @Published var lookupGenreOnline: Bool {
         didSet { defaults.set(lookupGenreOnline, forKey: "audio.lookupGenreOnline") }
     }
+    @Published var visualizationMode: VisualMode {
+        didSet { defaults.set(visualizationMode.rawValue, forKey: "audio.visualizationMode") }
+    }
     @Published var equalizerGains: [Double] {
         didSet { defaults.set(equalizerGains, forKey: "audio.equalizerGains") }
     }
@@ -52,6 +63,7 @@ final class AudioSettings: ObservableObject {
         sleeveOnTrack = (stored.object(forKey: "audio.sleeveOnTrack") as? Bool) ?? true
         curveInsideSleeve = (stored.object(forKey: "audio.curveInsideSleeve") as? Bool) ?? true
         lookupGenreOnline = (stored.object(forKey: "audio.lookupGenreOnline") as? Bool) ?? true
+        visualizationMode = VisualMode(rawValue: stored.string(forKey: "audio.visualizationMode") ?? "") ?? .wave
         if let gains = stored.array(forKey: "audio.equalizerGains") as? [Double],
            gains.count == Self.bandFrequencies.count {
             equalizerGains = gains
@@ -67,6 +79,15 @@ final class AudioSettings: ObservableObject {
 
     func reset() {
         equalizerGains = Array(repeating: 0, count: Self.bandFrequencies.count)
+    }
+
+    func cycleVisualMode() {
+        let all = VisualMode.allCases
+        guard let index = all.firstIndex(of: visualizationMode) else {
+            visualizationMode = .wave
+            return
+        }
+        visualizationMode = all[(index + 1) % all.count]
     }
 
     var activePresetIndex: Int? {

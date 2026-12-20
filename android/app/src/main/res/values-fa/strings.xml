@@ -85,6 +85,11 @@
     <string name="clear_selection">پاک کردن</string>
     <string name="add_selected_to_playlist">افزودن به پخش‌لیست</string>
     <string name="play_selected">پخش</string>
+    <string name="sort">مرتب‌سازی</string>
+    <string name="sort_track_name">نام آهنگ</string>
+    <string name="sort_alphabetical">الفبایی</string>
+    <string name="playlist">پخش‌لیست</string>
+    <string name="reorder_hint">≡ را نگه دار و بکش</string>
     <string name="queue">صف پخش</string>
     <string name="queue_empty">صف خالی است</string>
     <string name="rename">تغییر نام</string>

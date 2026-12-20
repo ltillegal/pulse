@@ -9,14 +9,31 @@ class CompatPlaybackService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val notification = CompatPlayback.currentNotification(this)
         if (notification == null) {
+            // The track vanished while the service was starting (for example
+            // ExoPlayer failed and fallback was stopped). The system still
+            // requires startForeground, so meet that contract first.
+            runCatching {
+                startForeground(
+                    CompatPlayback.NOTIFICATION_ID,
+                    CompatPlayback.placeholderNotification(this)
+                )
+            }
             stopSelf()
             return START_NOT_STICKY
         }
-        runCatching { startForeground(CompatPlayback.NOTIFICATION_ID, notification) }
+        val started = runCatching {
+            startForeground(CompatPlayback.NOTIFICATION_ID, notification)
+        }.isSuccess
+        if (started) {
+            CompatPlayback.onServiceForeground()
+        } else {
+            stopSelf()
+        }
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        CompatPlayback.onServiceStopped()
         CompatPlayback.stop()
         super.onDestroy()
     }

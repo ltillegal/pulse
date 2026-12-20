@@ -82,3 +82,18 @@
 "Player" = "播放器";
 "Nothing playing" = "没有正在播放";
 "Pick a track in the Library." = "请从媒体库中选择曲目。";
+
+"Library storage" = "资料库存储";
+"Library store reset" = "无法打开音乐资料库。旧存储已移至 Application Support/library-backups，并已创建新的资料库。";
+"Library store unavailable" = "无法打开或重置音乐资料库。在重新安装应用之前，更改不会被保存。";
+"Haptic feedback" = "触感反馈";
+"Next" = "下一首";
+"Previous" = "上一首";
+"Queue" = "队列";
+"Now playing" = "正在播放";
+"Close" = "关闭";
+"Playlist" = "播放列表";
+"Sort" = "排序";
+"Track name" = "文件名";
+"Alphabetical" = "按字母顺序";
+"Hold ≡ and drag" = "按住 ≡ 并拖动";

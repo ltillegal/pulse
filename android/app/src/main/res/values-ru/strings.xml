@@ -85,6 +85,11 @@
     <string name="clear_selection">Снять</string>
     <string name="add_selected_to_playlist">В плейлист</string>
     <string name="play_selected">Играть</string>
+    <string name="sort">Сортировать</string>
+    <string name="sort_track_name">Имя файла</string>
+    <string name="sort_alphabetical">По алфавиту</string>
+    <string name="playlist">Плейлист</string>
+    <string name="reorder_hint">Удерживай ≡ и перетаскивай</string>
     <string name="queue">Очередь</string>
     <string name="queue_empty">Очередь пуста</string>
     <string name="rename">Переименовать</string>

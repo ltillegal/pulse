@@ -165,7 +165,6 @@ enum GenreProfiles {
         ("rock", "ROCK"),
         ("alternative", "ROCK"),
         ("grunge", "ROCK"),
-        ("indie", "ROCK"),
-        ("grunge", "ROCK")
+        ("indie", "ROCK")
     ]
 }

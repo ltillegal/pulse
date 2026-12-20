@@ -277,11 +277,16 @@ struct LibraryView: View {
             return
         }
         guard !urls.isEmpty else { return }
-        Task {
-            let count = await Importer.importFiles(urls, context: context)
-            importedMessage = count > 0
-                ? L10n.t("Imported %lld tracks", count)
-                : L10n.t("Nothing was imported.")
+        Task { @MainActor in
+            let outcome = await Importer.importFiles(urls, context: context)
+            switch outcome {
+            case .imported(let count):
+                importedMessage = L10n.t("Imported %lld tracks", count)
+            case .nothing:
+                importedMessage = L10n.t("Nothing was imported.")
+            case .failed:
+                importedMessage = L10n.t("Import failed")
+            }
         }
     }
 }
@@ -501,7 +506,12 @@ struct ArtistsScreen: View {
 enum TrackLibrary {
     /// Deletes a track, its file (when no other CUE window uses it) and its playlist entries.
     static func delete(_ track: Track, from context: ModelContext, playlists: [Playlist], player: PlayerEngine?) {
-        if player?.current?.id == track.id { player?.stop() }
+        if player?.current?.id == track.id {
+            player?.stop()
+        } else {
+            // Other queued entries still point at the deleted Track object.
+            player?.removeFromQueue(id: track.id)
+        }
         playlists.forEach { playlist in
             playlist.trackFileNames.removeAll { $0 == track.id }
             playlist.remove(track, in: context)

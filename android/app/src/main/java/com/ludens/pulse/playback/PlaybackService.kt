@@ -41,7 +41,9 @@ class PlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onDestroy() {
-        runCatching { Spectrum.stop() }
+        // Full release: stale bars and _active survive a plain stop() and can
+        // leak into the next playback service instance.
+        runCatching { Spectrum.release() }
         runCatching { EqualizerManager.release() }
         mediaSession?.run {
             player.release()

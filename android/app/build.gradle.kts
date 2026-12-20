@@ -15,21 +15,12 @@ android {
         applicationId = "com.ludens.pulse"
         minSdk = 26
         targetSdk = 35
-        versionCode = 58
-        versionName = "1.9.47"
+        versionCode = 59
+        versionName = "1.9.48"
         resourceConfigurations += listOf("en", "ru", "fa", "es", "pt", "zh", "pl", "uk", "hi")
     }
 
     signingConfigs {
-        create("debugV1") {
-            val base = getByName("debug")
-            storeFile = base.storeFile
-            storePassword = base.storePassword ?: "android"
-            keyAlias = base.keyAlias ?: "androiddebugkey"
-            keyPassword = base.keyPassword ?: "android"
-            enableV1Signing = true
-            enableV2Signing = true
-        }
         create("release") {
             enableV1Signing = true
             enableV2Signing = true
@@ -53,15 +44,15 @@ android {
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("debugV1")
+            // Use AGP's default debug keystore: it is created on fresh CI runners.
+            // A custom copy of it fails validateSigningDebug because the file does
+            // not exist at configuration time.
         }
         release {
             isMinifyEnabled = false
-            signingConfig = if (signingConfigs.getByName("release").storeFile != null) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            // Never fall back to the public debug key. If release signing is not
+            // configured, the signing task fails instead of producing an unsafe APK.
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 

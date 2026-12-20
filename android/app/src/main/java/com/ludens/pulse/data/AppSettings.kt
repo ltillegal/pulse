@@ -51,10 +51,25 @@ class AppSettings(context: Context) {
     var lookupGenreOnline by mutableStateOf(prefs.getBoolean("lookupGenreOnline", true))
         private set
 
+    var visualizationMode by mutableStateOf(
+        prefs.getString("visualizationMode", null)?.takeIf { it in setOf("wave", "bars", "vu") } ?: "wave"
+    )
+        private set
+
     var fullActive by mutableStateOf(false)
         private set
 
     var fullEmail by mutableStateOf("")
+        private set
+
+    /// The last track that actually became current. On a cold start it is used
+    /// to restore the player screen (paused, from the beginning) and to rebuild
+    /// a queue from that track's directory.
+    var lastTrackId by mutableStateOf(prefs.getString("lastTrackId", null))
+        private set
+    var lastTrackPath by mutableStateOf(prefs.getString("lastTrackPath", null))
+        private set
+    var lastTrackStartMs by mutableStateOf(prefs.getLong("lastTrackStartMs", 0L))
         private set
 
     init {
@@ -65,6 +80,20 @@ class AppSettings(context: Context) {
             fullEmail = storedEmail
         }
         FullAccess.isFull = fullActive
+    }
+
+    fun rememberLastTrack(track: TrackEntity?) {
+        val id = track?.id?.trim().orEmpty().ifEmpty { null }
+        val path = track?.path?.takeIf { it.isNotBlank() }
+        val start = track?.startMs ?: 0L
+        if (lastTrackId == id && lastTrackPath == path && lastTrackStartMs == start) return
+        lastTrackId = id
+        lastTrackPath = path
+        lastTrackStartMs = start
+        val editor = prefs.edit()
+        if (id == null) editor.remove("lastTrackId") else editor.putString("lastTrackId", id)
+        if (path == null) editor.remove("lastTrackPath") else editor.putString("lastTrackPath", path)
+        editor.putLong("lastTrackStartMs", start).apply()
     }
 
     // Effective flags: the corresponding switch is only honoured when Full is unlocked.
@@ -116,6 +145,12 @@ class AppSettings(context: Context) {
     fun selectLookupGenreOnline(value: Boolean) {
         lookupGenreOnline = value
         prefs.edit().putBoolean("lookupGenreOnline", value).apply()
+    }
+
+    fun selectVisualizationMode(mode: String) {
+        if (mode !in setOf("wave", "bars", "vu")) return
+        visualizationMode = mode
+        prefs.edit().putString("visualizationMode", mode).apply()
     }
 
     fun selectTheme(value: AppTheme) {

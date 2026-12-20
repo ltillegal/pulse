@@ -51,7 +51,9 @@ object CompatPlayback {
     private var onPrevious: (() -> Unit)? = null
     private var volume = 1f
     private var focusRequest: AudioFocusRequest? = null
+    private var resumeOnFocusGain = false
     private var noisyRegistered = false
+    @Volatile private var serviceForeground = false
 
     private val noisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -62,8 +64,16 @@ object CompatPlayback {
     }
 
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
-        if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
-            if (_state.value.playing) toggle()
+        when (change) {
+            AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                resumeOnFocusGain = _state.value.playing
+                if (_state.value.playing) toggle()
+            }
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                val shouldResume = resumeOnFocusGain
+                resumeOnFocusGain = false
+                if (shouldResume && !_state.value.playing) toggle()
+            }
         }
     }
     private val handler = Handler(Looper.getMainLooper())
@@ -102,6 +112,7 @@ object CompatPlayback {
             )
             created.setDataSource(context, Uri.parse(track.uri))
             created.setOnPreparedListener { prepared ->
+                if (player !== created || current == null) return@setOnPreparedListener
                 runCatching { EqualizerManager.attach(context, prepared.audioSessionId) }
                 if (track.startMs > 0) prepared.seekTo(track.startMs.toInt())
                 prepared.setVolume(volume, volume)
@@ -158,6 +169,7 @@ object CompatPlayback {
 
     fun stop() {
         handler.removeCallbacks(endRunnable)
+        resumeOnFocusGain = false
         abandonFocus()
         unregisterNoisy()
         onPrevious = null
@@ -179,8 +191,14 @@ object CompatPlayback {
         }
         session = null
         appContext?.let { context ->
-            runCatching { context.stopService(Intent(context, CompatPlaybackService::class.java)) }
             runCatching { NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID) }
+            // A service start may still be pending; it will show a placeholder,
+            // meet the startForeground contract and stop itself. Only stop a
+            // service that has already called startForeground.
+            if (serviceForeground) {
+                serviceForeground = false
+                runCatching { context.stopService(Intent(context, CompatPlaybackService::class.java)) }
+            }
         }
         current = null
         _state.value = State()
@@ -248,6 +266,32 @@ object CompatPlayback {
         val callback = onFinished
         stop()
         if (advance) callback?.invoke()
+    }
+
+    fun onServiceForeground() {
+        serviceForeground = true
+    }
+
+    fun onServiceStopped() {
+        serviceForeground = false
+    }
+
+    /// Used only to satisfy startForeground when the real track disappeared
+    /// while the service was still starting.
+    fun placeholderNotification(context: Context): android.app.Notification {
+        ensureChannel(context)
+        val contentIntent = PendingIntent.getActivity(
+            context,
+            0,
+            Intent(context, com.ludens.pulse.MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        return NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_music_note)
+            .setContentTitle(context.getString(R.string.app_name))
+            .setContentIntent(contentIntent)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .build()
     }
 
     /// Notification for startForeground; null until there is something to show.

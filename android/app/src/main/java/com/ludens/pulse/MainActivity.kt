@@ -5,19 +5,17 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.ludens.pulse.data.UpdateCenter
 import com.ludens.pulse.ui.PulseRoot
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
-    private val updateScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-
     override fun onResume() {
         super.onResume()
-        updateScope.launch { UpdateCenter.check() }
+        // lifecycleScope is cancelled with the activity; a custom scope leaked
+        // one update check per onResume.
+        lifecycleScope.launch { UpdateCenter.check() }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

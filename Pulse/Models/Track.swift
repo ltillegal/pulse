@@ -20,6 +20,9 @@ final class Track {
     var cueFile: String = ""
     /// ReplayGain track gain in dB, read at import. Optional so existing stores migrate.
     var replayGain: Double?
+    /// Folder the file was imported from. iOS copies files into a flat directory,
+    /// so this is kept separately for queue grouping and the playlist header.
+    var folder: String?
 
     init(fileName: String,
          title: String,
@@ -32,7 +35,8 @@ final class Track {
          cueStart: Double = 0,
          cueEnd: Double = 0,
          cueFile: String = "",
-         replayGain: Double? = nil) {
+         replayGain: Double? = nil,
+         folder: String? = nil) {
         self.fileName = fileName
         self.id = Self.makeId(fileName: fileName, cueStart: cueStart)
         self.title = title
@@ -46,6 +50,7 @@ final class Track {
         self.cueEnd = cueEnd
         self.cueFile = cueFile
         self.replayGain = replayGain
+        self.folder = folder
     }
 
     /// CUE tracks sharing one audio file need distinct identities.

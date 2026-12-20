@@ -85,6 +85,11 @@
     <string name="clear_selection">Очистити</string>
     <string name="add_selected_to_playlist">Додати до списку відтворення</string>
     <string name="play_selected">Відтворити</string>
+    <string name="sort">Сортувати</string>
+    <string name="sort_track_name">Ім’я файлу</string>
+    <string name="sort_alphabetical">За алфавітом</string>
+    <string name="playlist">Плейлист</string>
+    <string name="reorder_hint">Утримуй ≡ і перетягуй</string>
     <string name="queue">Черга</string>
     <string name="queue_empty">Черга порожня</string>
     <string name="rename">Перейменувати</string>

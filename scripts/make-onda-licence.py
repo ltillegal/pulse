@@ -15,6 +15,7 @@ import base64
 import datetime
 import hashlib
 import os
+import re
 import sys
 
 BLOCK_BYTES = 256
@@ -22,7 +23,13 @@ DEFAULT_PRIVATE = os.path.expanduser("~/.config/ludensscope-seller/private.txt")
 
 
 def load_private(path: str):
-    text = open(path, "r", encoding="utf-8").read().strip()
+    info = os.stat(path)
+    if info.st_uid != os.geteuid():
+        sys.exit("private key is not owned by the current user")
+    if info.st_mode & 0o077:
+        sys.exit("private key is accessible by others: run chmod 600 on it")
+    with open(path, "r", encoding="utf-8") as handle:
+        text = handle.read().strip()
     if "," not in text:
         sys.exit("private key must be a JUCE RSAKey string: d_hex,n_hex")
     d_hex, n_hex = text.split(",", 1)
@@ -56,8 +63,14 @@ def main() -> int:
 
     if not os.path.exists(args.private):
         sys.exit(f"private key not found: {args.private}")
-    if "@" not in args.email:
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", args.email):
         sys.exit("email does not look right")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.issued):
+        sys.exit("--issued must be YYYY-MM-DD")
+    try:
+        datetime.date.fromisoformat(args.issued)
+    except ValueError:
+        sys.exit("--issued is not a valid calendar date")
 
     print(make_key(args.private, args.email, args.issued))
     return 0

@@ -85,6 +85,11 @@
     <string name="clear_selection">Wyczyść</string>
     <string name="add_selected_to_playlist">Dodaj do listy odtwarzania</string>
     <string name="play_selected">Odtwórz</string>
+    <string name="sort">Sortuj</string>
+    <string name="sort_track_name">Nazwa utworu</string>
+    <string name="sort_alphabetical">Alfabetycznie</string>
+    <string name="playlist">Playlista</string>
+    <string name="reorder_hint">Przytrzymaj ≡ i przeciągnij</string>
     <string name="queue">Kolejka</string>
     <string name="queue_empty">Kolejka jest pusta</string>
     <string name="rename">Zmień nazwę</string>

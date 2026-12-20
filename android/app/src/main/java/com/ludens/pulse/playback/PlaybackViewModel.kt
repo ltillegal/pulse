@@ -18,9 +18,16 @@ import com.google.common.util.concurrent.MoreExecutors
 import com.ludens.pulse.PulseApplication
 import com.ludens.pulse.data.GenreLookup
 import com.ludens.pulse.data.TrackEntity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
+import java.text.Collator
+import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.pow
+
+enum class QueueSort { FILE_NAME, TITLE }
 
 class PlaybackViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -37,6 +44,9 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     var index by mutableStateOf(0)
         private set
     var current by mutableStateOf<TrackEntity?>(null)
+        private set
+    /// True while the last track/folder queue is being restored for the player.
+    var restoring by mutableStateOf(app.settings.lastTrackId != null)
         private set
     /// Genre resolved from the internet for the current tagless track.
     var resolvedGenre by mutableStateOf<String?>(null)
@@ -103,14 +113,21 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                     }
 
                     override fun onPlayerError(error: PlaybackException) {
-                        // ExoPlayer is done with this item; the fallback takes over.
+                        // Only a real play request may start fallback playback.
+                        // Preparing a restored, paused queue must stay silent.
+                        val userWantedPlay = mediaController.playWhenReady
                         runCatching { mediaController.stop() }
-                        startCompat()
+                        if (userWantedPlay) {
+                            startCompat()
+                        } else {
+                            isPlaying = false
+                        }
                     }
 
                     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                         index = mediaController.currentMediaItemIndex
                         current = queue.getOrNull(index)
+                        app.settings.rememberLastTrack(current)
                         requestGenreLookup()
                         durationMs = mediaController.duration.takeIf { it > 0 }
                             ?: current?.durationMs ?: 0L
@@ -125,10 +142,16 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                         }
                     }
                 })
-                pendingOpen?.let { uri ->
+                val pendingUri = pendingOpen
+                if (pendingUri != null) {
                     pendingOpen = null
-                    openUri(uri)
+                    restoring = false
+                    openUri(pendingUri)
+                } else {
+                    viewModelScope.launch { restoreSession(mediaController) }
                 }
+            }.onFailure {
+                restoring = false
             }
         }, MoreExecutors.directExecutor())
 
@@ -151,6 +174,101 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                 }
                 delay(500)
             }
+        }
+    }
+
+    /// Restores the Player on a cold start. The current track is rebuilt as a
+    /// queue of all tracks from its directory (file-name order), positioned at
+    /// that track, at position 0 and paused. If the playback service is still
+    /// alive, its queue is adopted instead so a configuration change does not
+    /// discard it.
+    private suspend fun restoreSession(mediaController: MediaController) {
+        try {
+            restoring = true
+            val liveItems = runCatching {
+                (0 until mediaController.mediaItemCount).map { mediaController.getMediaItemAt(it) }
+            }.getOrNull().orEmpty()
+            if (liveItems.isNotEmpty()) {
+                val ids = liveItems.mapNotNull { it.mediaId.takeIf(String::isNotEmpty) }
+                val all = withContext(Dispatchers.IO) { app.database.dao().tracksOnce() }.associateBy { it.id }
+                val adopted = ids.mapNotNull { all[it] }
+                if (adopted.isNotEmpty()) {
+                    val currentId = liveItems.getOrNull(mediaController.currentMediaItemIndex)?.mediaId
+                    val adoptedIndex = adopted.indexOfFirst { it.id == currentId }
+                        .takeIf { it >= 0 }
+                        ?: mediaController.currentMediaItemIndex.coerceIn(0, adopted.lastIndex)
+                    queue = adopted
+                    index = adoptedIndex
+                    current = queue.getOrNull(index)
+                    positionMs = mediaController.currentPosition.coerceAtLeast(0)
+                    durationMs = mediaController.duration.takeIf { it > 0 }
+                        ?: current?.durationMs ?: 0L
+                    isPlaying = false
+                    app.settings.rememberLastTrack(current)
+                    runCatching { mediaController.pause() }
+                    requestGenreLookup()
+                    return
+                }
+            }
+
+            val lastId = app.settings.lastTrackId
+            val lastPath = app.settings.lastTrackPath
+            val lastStart = app.settings.lastTrackStartMs
+            if (lastId == null && lastPath == null) return
+            val restored = withContext(Dispatchers.IO) {
+                val dao = app.database.dao()
+                val track = (lastId?.let { dao.trackById(it) }
+                    ?: lastPath?.let { path ->
+                        dao.tracksByPath(path).minByOrNull { kotlin.math.abs(it.startMs - lastStart) }
+                    }
+                    // If an old scan replaced the row, fall back to the most
+                    // recently played track instead of dumping the user back
+                    // into the library.
+                    ?: runCatching { dao.mostRecentlyPlayed() }.getOrNull())
+                    ?: return@withContext null
+                val folderTracks = if (track.folder.isNotBlank()) {
+                    dao.tracksByFolder(track.folder)
+                } else {
+                    emptyList()
+                }
+                val rebuilt = folderTracks.toMutableList()
+                if (rebuilt.none { it.id == track.id }) rebuilt.add(track)
+                rebuilt.sortWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.path.substringAfterLast('/') })
+                val at = rebuilt.indexOfFirst { it.id == track.id }
+                if (at >= 0) rebuilt to at else null
+            } ?: return
+
+            // MediaStore IDs may have changed after a remount; refresh the
+            // folder's URIs before playback while the library scan catches up.
+            val resolvedUris = runCatching {
+                app.scanner.resolveMediaStoreUris(restored.first.map { it.path }.toSet())
+            }.getOrDefault(emptyMap())
+            val restoredQueue = restored.first.map { track ->
+                val currentUri = resolvedUris[track.path]
+                if (currentUri != null && currentUri != track.uri) track.copy(uri = currentUri) else track
+            }
+            val restoredIndex = restored.second
+            runCatching { mediaController.pause() }
+            CompatPlayback.stop()
+            queue = restoredQueue
+            index = restoredIndex
+            current = queue.getOrNull(index)
+            positionMs = 0
+            durationMs = current?.durationMs ?: 0
+            isPlaying = false
+            fadeInStartedAt = System.currentTimeMillis()
+            app.settings.rememberLastTrack(current)
+            requestGenreLookup()
+
+            val items = restoredQueue.map { mediaItem(it) }
+            mediaController.setMediaItems(items, restoredIndex, 0)
+            mediaController.pause()
+        } catch (cancel: kotlinx.coroutines.CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            // Restoration is best-effort; playback starts only when the user asks.
+        } finally {
+            restoring = false
         }
     }
 
@@ -188,6 +306,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         queue = tracks
         index = startIndex.coerceIn(0, tracks.lastIndex)
         current = queue.getOrNull(index)
+        app.settings.rememberLastTrack(current)
         requestGenreLookup()
         positionMs = 0
         durationMs = current?.durationMs ?: 0
@@ -199,13 +318,87 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         mediaController.play()
     }
 
+    /// Sorts the live queue (and therefore Up Next) while keeping the current
+    /// track playing. File-name order restores track-number-style album order
+    /// for files with numeric prefixes; title order is alphabetical.
+    fun sortQueue(sort: QueueSort) {
+        if (queue.size < 2) return
+        val titleCollator = Collator.getInstance(Locale.getDefault())
+        val sorted = queue.sortedWith { a, b ->
+            when (sort) {
+                QueueSort.FILE_NAME -> String.CASE_INSENSITIVE_ORDER.compare(
+                    a.path.substringAfterLast('/'),
+                    b.path.substringAfterLast('/')
+                )
+                QueueSort.TITLE -> titleCollator.compare(a.title, b.title)
+            }
+        }
+        if (sorted == queue) return
+
+        val currentId = current?.id
+        val working = queue.toMutableList()
+        for (target in sorted.indices) {
+            val wanted = sorted[target]
+            if (working[target] === wanted) continue
+            val from = working.indexOfFirst { it === wanted }
+            if (from < 0 || from == target) continue
+            runCatching { controller?.moveMediaItem(from, target) }
+            val item = working.removeAt(from)
+            working.add(target, item)
+        }
+        queue = sorted
+        index = if (currentId != null) {
+            sorted.indexOfFirst { it.id == currentId }.let { if (it >= 0) it else index }
+        } else {
+            index
+        }.coerceIn(0, sorted.lastIndex)
+        current = queue.getOrNull(index)
+    }
+
+    /// Reorders the live queue from the full-screen Playlist. The current item is
+    /// kept playing; only its index is remapped. Media3 reorders its copy so
+    /// next/previous follow the same order immediately.
+    fun reorderQueue(fromIndex: Int, toIndex: Int) {
+        if (queue.size < 2) return
+        val from = fromIndex.coerceIn(0, queue.lastIndex)
+        val to = toIndex.coerceIn(0, queue.lastIndex)
+        if (from == to) return
+
+        val oldIndex = index
+        val reordered = queue.toMutableList()
+        val moved = reordered.removeAt(from)
+        reordered.add(to, moved)
+        val newIndex = when {
+            oldIndex == from -> to
+            from < oldIndex && to >= oldIndex -> oldIndex - 1
+            from > oldIndex && to <= oldIndex -> oldIndex + 1
+            else -> oldIndex
+        }.coerceIn(0, reordered.lastIndex)
+
+        controller?.let { mediaController ->
+            runCatching { mediaController.moveMediaItem(from, to) }
+        }
+        queue = reordered
+        index = newIndex
+        current = queue.getOrNull(index)
+    }
+
     fun toggle() {
         if (compatActive) {
             CompatPlayback.toggle()
             isPlaying = CompatPlayback.state.value.playing
             return
         }
-        controller?.let { if (it.isPlaying) it.pause() else it.play() }
+        controller?.let { mediaController ->
+            if (mediaController.isPlaying) {
+                mediaController.pause()
+            } else {
+                if (mediaController.playbackState == Player.STATE_IDLE) {
+                    mediaController.prepare()
+                }
+                mediaController.play()
+            }
+        }
     }
 
     fun next() {
@@ -272,20 +465,25 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     }
 
     private val genreLookups = mutableSetOf<String>()
+    private var genreLookupJob: Job? = null
 
-    /// Resolves a missing genre through the internet (iTunes Search API) and caches
-    /// it per track. The embedded genre tag always wins.
+    /// Resolves a missing genre through the internet (MusicBrainz, then iTunes,
+    /// then Wikipedia) and caches it per track. The embedded genre tag always wins.
+    /// The lookup is cancelled when playback moves to another track and is never
+    /// awaited by the playback path.
     private fun requestGenreLookup() {
         val track = current
+        genreLookupJob?.cancel()
+        genreLookupJob = null
         resolvedGenre = null
-        if (track == null || track.genre.isNotBlank() || !app.settings.activeLookupGenreOnline) return
+        if (track == null || !GenreLookup.isUnknownGenre(track.genre) || !app.settings.activeLookupGenreOnline) return
         val key = track.id
         GenreLookup.cached(app, key)?.let {
             resolvedGenre = it
             return
         }
         if (!genreLookups.add(key)) return
-        viewModelScope.launch {
+        genreLookupJob = viewModelScope.launch {
             val genre = runCatching {
                 GenreLookup.resolve(app, key, track.title, track.artist, track.album)
             }.getOrNull()
@@ -318,6 +516,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
         return MediaItem.Builder()
             .setUri(Uri.parse(track.uri))
+            .setMediaId(track.id)
             .setClippingConfiguration(clipping)
             .setMediaMetadata(metadata.build())
             .build()

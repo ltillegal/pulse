@@ -82,3 +82,18 @@
 "Player" = "Плеєр";
 "Nothing playing" = "Нічого не відтворюється";
 "Pick a track in the Library." = "Виберіть трек у бібліотеці.";
+
+"Library storage" = "Сховище бібліотеки";
+"Library store reset" = "Не вдалося відкрити музичну бібліотеку. Попереднє сховище переміщено до Application Support/library-backups, створено нову бібліотеку.";
+"Library store unavailable" = "Не вдалося відкрити або скинути музичну бібліотеку. Зміни не зберігатимуться до перевстановлення застосунку.";
+"Haptic feedback" = "Тактильний відгук";
+"Next" = "Наступний";
+"Previous" = "Попередній";
+"Queue" = "Черга";
+"Now playing" = "Зараз відтворюється";
+"Close" = "Закрити";
+"Playlist" = "Плейлист";
+"Sort" = "Сортувати";
+"Track name" = "Ім’я файлу";
+"Alphabetical" = "За алфавітом";
+"Hold ≡ and drag" = "Утримуй ≡ і перетягуй";

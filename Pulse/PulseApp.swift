@@ -68,6 +68,7 @@ struct PulseApp: App {
     @StateObject private var spectrum: SpectrumStore
     @StateObject private var player: PlayerEngine
     @StateObject private var update: UpdateCenter
+    @State private var storageMessage: String?
 
     private let container: ModelContainer
 
@@ -79,21 +80,26 @@ struct PulseApp: App {
         _player = StateObject(wrappedValue: PlayerEngine(settings: audioSettings, spectrum: spectrumStore))
         _update = StateObject(wrappedValue: UpdateCenter())
 
+        var storageMessage: String?
+
         let inMemory = ProcessInfo.processInfo.arguments.contains("-ui-testing")
         let configuration = ModelConfiguration(isStoredInMemoryOnly: inMemory)
         do {
             container = try ModelContainer(for: Track.self, Playlist.self, configurations: configuration)
         } catch {
-            // Schema changed (cue tracks need their own identity): start with a fresh store.
-            let store = URL.applicationSupportDirectory.appendingPathComponent("default.store")
-            try? FileManager.default.removeItem(at: store)
-            let memory = ModelConfiguration(isStoredInMemoryOnly: true)
-            if let fallback = try? ModelContainer(for: Track.self, Playlist.self, configurations: memory) {
-                container = fallback
-            } else {
-                fatalError("Could not open the library: \(error.localizedDescription)")
+            // Keep the old files: a failed open must never silently turn the
+            // library into an in-memory store that vanishes on next launch.
+            Self.archiveBrokenStore()
+            storageMessage = "Library store reset"
+            do {
+                container = try ModelContainer(for: Track.self, Playlist.self, configurations: configuration)
+            } catch {
+                let memory = ModelConfiguration(isStoredInMemoryOnly: true)
+                container = try! ModelContainer(for: Track.self, Playlist.self, configurations: memory)
+                storageMessage = "Library store unavailable"
             }
         }
+        _storageMessage = State(initialValue: storageMessage)
 
         #if DEBUG
         // Debug-only: a generated WAV plus a cue sheet, imported through the real importer.
@@ -165,16 +171,45 @@ struct PulseApp: App {
         #endif
     }
 
+    /// Moves the whole SwiftData store set aside, including WAL/SHM sidecars.
+    private static func archiveBrokenStore() {
+        let files = FileManager.default
+        let support = URL.applicationSupportDirectory
+        let backups = support.appendingPathComponent("library-backups", isDirectory: true)
+        try? files.createDirectory(at: backups, withIntermediateDirectories: true)
+
+        let stamp = ISO8601DateFormatter().string(from: Date())
+            .replacingOccurrences(of: ":", with: "-")
+        let token = "\(stamp)-\(UUID().uuidString.prefix(8))"
+
+        for suffix in ["store", "store-wal", "store-shm"] {
+            let source = support.appendingPathComponent("default.\(suffix)")
+            guard files.fileExists(atPath: source.path) else { continue }
+            let destination = backups.appendingPathComponent("default-\(token).\(suffix)")
+            try? files.moveItem(at: source, to: destination)
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
                 .id(language.selection)
+                .environment(\.layoutDirection, L10n.effectiveCode == "fa" ? .rightToLeft : .leftToRight)
+                .environment(\.locale, Locale(identifier: L10n.effectiveCode))
                 .environmentObject(language)
                 .environmentObject(theme)
                 .environmentObject(audio)
                 .environmentObject(spectrum)
                 .environmentObject(player)
                 .environmentObject(update)
+                .alert(L10n.t("Library storage"), isPresented: Binding(
+                    get: { storageMessage != nil },
+                    set: { presented in if !presented { storageMessage = nil } }
+                )) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text(L10n.t(storageMessage ?? ""))
+                }
         }
         .modelContainer(container)
     }

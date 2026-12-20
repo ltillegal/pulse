@@ -85,6 +85,11 @@
     <string name="clear_selection">Limpar</string>
     <string name="add_selected_to_playlist">Adicionar à lista de reprodução</string>
     <string name="play_selected">Reproduzir</string>
+    <string name="sort">Ordenar</string>
+    <string name="sort_track_name">Nome da faixa</string>
+    <string name="sort_alphabetical">Alfabético</string>
+    <string name="playlist">Playlist</string>
+    <string name="reorder_hint">Segure ≡ e arraste</string>
     <string name="queue">Fila</string>
     <string name="queue_empty">A fila está vazia</string>
     <string name="rename">Renomear</string>

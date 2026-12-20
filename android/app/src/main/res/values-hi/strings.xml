@@ -85,6 +85,11 @@
     <string name="clear_selection">साफ़ करें</string>
     <string name="add_selected_to_playlist">प्लेलिस्ट में जोड़ें</string>
     <string name="play_selected">चलाएँ</string>
+    <string name="sort">क्रमबद्ध करें</string>
+    <string name="sort_track_name">ट्रैक नाम</string>
+    <string name="sort_alphabetical">वर्णानुक्रम</string>
+    <string name="playlist">प्लेलिस्ट</string>
+    <string name="reorder_hint">≡ दबाकर खींचें</string>
     <string name="queue">कतार</string>
     <string name="queue_empty">कतार खाली है</string>
     <string name="rename">नाम बदलें</string>

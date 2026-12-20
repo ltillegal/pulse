@@ -52,6 +52,7 @@ struct MiniPlayer: View {
                         .frame(width: 38, height: 38)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(L10n.t(player.isPlaying ? "Pause" : "Play"))
                 .accessibilityIdentifier("miniPlayPause")
 
                 Button {
@@ -64,6 +65,7 @@ struct MiniPlayer: View {
                         .frame(width: 38, height: 38)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(L10n.t("Next"))
                 .accessibilityIdentifier("miniNext")
             }
             .padding(.horizontal, 12)

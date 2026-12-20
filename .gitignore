@@ -21,3 +21,5 @@ dist/
 *.mobileprovision
 android/.kotlin/
 android/keystore.properties
+__pycache__/
+*.pyc

@@ -85,6 +85,11 @@
     <string name="clear_selection">清除</string>
     <string name="add_selected_to_playlist">添加到播放列表</string>
     <string name="play_selected">播放</string>
+    <string name="sort">排序</string>
+    <string name="sort_track_name">文件名</string>
+    <string name="sort_alphabetical">按字母顺序</string>
+    <string name="playlist">播放列表</string>
+    <string name="reorder_hint">按住 ≡ 并拖动</string>
     <string name="queue">队列</string>
     <string name="queue_empty">队列为空</string>
     <string name="rename">重命名</string>

@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ludens.pulse.R
 import com.ludens.pulse.ui.theme.Palette
@@ -41,6 +42,7 @@ fun SpectrumWave(
     palette: Palette,
     genre: String,
     curveInsideSleeve: Boolean = false,
+    modeLabel: String? = null,
     modifier: Modifier = Modifier
 ) {
     val state by Spectrum.state.collectAsStateWithLifecycle()
@@ -96,8 +98,16 @@ fun SpectrumWave(
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = palette.text,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
+            if (modeLabel != null) {
+                Text(
+                    modeLabel.uppercase(),
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
+                    color = palette.textDim
+                )
+            }
         }
     }
 }

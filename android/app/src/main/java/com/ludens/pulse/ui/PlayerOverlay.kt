@@ -2,6 +2,7 @@ package com.ludens.pulse.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,22 +19,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Equalizer
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,11 +44,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -64,34 +65,47 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.SubcomposeAsyncImage
 import com.ludens.pulse.PulseApplication
 import com.ludens.pulse.R
+import com.ludens.pulse.data.GenreLookup
 import com.ludens.pulse.playback.PlaybackViewModel
 import com.ludens.pulse.ui.theme.Palette
 
-/// Wave-first now-playing screen: a smooth genre-coloured spectrum panel in place
-/// of the album sleeve, accent transport controls, action chips and a slim
-/// "up next" line.
+/// Now-playing screen: the visual panel (wave, bars or VU) above the classic
+/// five-key tape-deck transport, with an inline upcoming-track list.
 @Composable
 fun PlayerOverlay(
     player: PlaybackViewModel,
     palette: Palette,
     onClose: () -> Unit,
-    onOpenQueue: () -> Unit = {}
+    onOpenPlaylist: () -> Unit = {}
 ) {
     var showEqualizer by remember { mutableStateOf(false) }
     val track = player.current
     val app = LocalContext.current.applicationContext as PulseApplication
-    val genre = track?.genre?.takeIf { it.isNotBlank() } ?: player.resolvedGenre.orEmpty()
+    val tagGenre = track?.genre?.trim().orEmpty()
+    val genre = if (GenreLookup.isUnknownGenre(tagGenre)) {
+        player.resolvedGenre.orEmpty()
+    } else {
+        tagGenre
+    }
+    val visualMode = app.settings.visualizationMode
+    val cycleVisual = {
+        val next = when (visualMode) {
+            "wave" -> "bars"
+            "bars" -> "vu"
+            else -> "wave"
+        }
+        app.settings.selectVisualizationMode(next)
+    }
 
     Box(
         Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(palette.bg, palette.bgBottom)))
             // The player is an overlay above the tab Scaffold. Without a pointer
-            // node here, taps on the non-interactive wave fall through to the
+            // node here, taps on the non-interactive visual fall through to the
             // list behind and start a different track.
             .pointerInput(Unit) { detectTapGestures { } }
     ) {
@@ -122,11 +136,12 @@ fun PlayerOverlay(
                         textAlign = TextAlign.Center
                     )
                     RoundIconButton(
-                        icon = Icons.AutoMirrored.Filled.QueueMusic,
-                        contentDescription = stringResource(R.string.queue),
+                        icon = Icons.AutoMirrored.Filled.PlaylistPlay,
+                        contentDescription = stringResource(R.string.playlist),
                         palette = palette,
                         tint = palette.text,
-                        onClick = onOpenQueue
+                        onClick = onOpenPlaylist,
+                        iconSize = 28.dp
                     )
                 }
 
@@ -138,8 +153,8 @@ fun PlayerOverlay(
                         .clip(RoundedCornerShape(22.dp))
                         .background(palette.panel.copy(alpha = 0.55f))
                 ) {
-                    // Optional semi-transparent sleeve behind the wave. Without
-                    // artwork the wave is shown on its own.
+                    // Optional semi-transparent sleeve behind the visual. Without
+                    // artwork the visual is shown on its own.
                     if (app.settings.activeSleeveOnTrack) {
                         track?.artworkUri?.let { uri ->
                             SubcomposeAsyncImage(
@@ -151,12 +166,26 @@ fun PlayerOverlay(
                             )
                         }
                     }
-                    SpectrumWave(
-                        palette = palette,
-                        genre = genre,
-                        curveInsideSleeve = app.settings.activeCurveInsideSleeve,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    when (visualMode) {
+                        "bars" -> SpectrumBars(
+                            palette = palette,
+                            genre = genre,
+                            modeLabel = "BARS",
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        "vu" -> VuVisualizer(
+                            palette = palette,
+                            playing = player.isPlaying,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        else -> SpectrumWave(
+                            palette = palette,
+                            genre = genre,
+                            curveInsideSleeve = app.settings.activeCurveInsideSleeve,
+                            modeLabel = "WAVE",
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
 
                 Text(
@@ -195,45 +224,23 @@ fun PlayerOverlay(
                     )
                 }
 
-                Spacer(Modifier.height(6.dp))
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = { player.previous() }, modifier = Modifier.size(64.dp)) {
-                        Icon(Icons.Filled.SkipPrevious, contentDescription = null, tint = palette.text, modifier = Modifier.size(40.dp))
-                    }
-                    Spacer(Modifier.size(20.dp))
-                    FilledIconButton(
-                        onClick = { player.toggle() },
-                        modifier = Modifier.size(76.dp),
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = palette.accent,
-                            contentColor = palette.bg
-                        )
-                    ) {
-                        Icon(
-                            if (player.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = null,
-                            modifier = Modifier.size(38.dp)
-                        )
-                    }
-                    Spacer(Modifier.size(20.dp))
-                    IconButton(onClick = { player.next() }, modifier = Modifier.size(64.dp)) {
-                        Icon(Icons.Filled.SkipNext, contentDescription = null, tint = palette.text, modifier = Modifier.size(40.dp))
-                    }
-                }
+                Spacer(Modifier.height(8.dp))
+                TapeDeck(
+                    palette = palette,
+                    isPlaying = player.isPlaying,
+                    onQueue = onOpenPlaylist,
+                    onRewind = { player.previous() },
+                    onToggle = { player.toggle() },
+                    onForward = { player.next() },
+                    onVisual = cycleVisual
+                )
 
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PlayerChip(
-                        label = stringResource(R.string.queue),
-                        icon = Icons.AutoMirrored.Filled.QueueMusic,
-                        active = false,
-                        palette = palette,
-                        onClick = onOpenQueue
-                    )
-                    if (app.settings.fullActive) {
+                if (app.settings.fullActive) {
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         PlayerChip(
                             label = stringResource(R.string.equalizer),
                             icon = Icons.Filled.Tune,
@@ -244,28 +251,65 @@ fun PlayerOverlay(
                     }
                 }
 
-                Spacer(Modifier.weight(1f))
-
-                val next = player.queue.getOrNull(player.index + 1)
-                if (next != null) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(bottom = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                val upcoming = remember(player.queue, player.index) {
+                    player.queue.drop(player.index + 1)
+                }
+                if (upcoming.isNotEmpty()) {
+                    Spacer(Modifier.height(4.dp))
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        contentPadding = PaddingValues(bottom = 2.dp)
                     ) {
-                        Text(
-                            stringResource(R.string.up_next) + " · ",
-                            color = palette.textDim,
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                        Text(
-                            next.title,
-                            color = palette.text,
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
+                        item {
+                            Row(
+                                Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    stringResource(R.string.up_next).uppercase(),
+                                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.5.sp),
+                                    color = palette.textDim
+                                )
+                            }
+                        }
+                        itemsIndexed(upcoming) { index, next ->
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        val target = player.index + 1 + index
+                                        if (target in player.queue.indices) {
+                                            player.play(player.queue, target)
+                                        }
+                                    }
+                                    .padding(vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    (index + 1).toString().padStart(2, '0'),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = palette.textDim,
+                                    modifier = Modifier.width(26.dp)
+                                )
+                                Text(
+                                    next.title,
+                                    color = palette.text,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    formatDuration(next.durationMs),
+                                    color = palette.textDim,
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                        }
                     }
+                } else {
+                    Spacer(Modifier.weight(1f))
                 }
             }
         }
@@ -279,6 +323,65 @@ fun PlayerOverlay(
             confirmButton = {
                 TextButton(onClick = { showEqualizer = false }) { Text(stringResource(R.string.close)) }
             }
+        )
+    }
+}
+
+@Composable
+private fun TapeDeck(
+    palette: Palette,
+    isPlaying: Boolean,
+    onQueue: () -> Unit,
+    onRewind: () -> Unit,
+    onToggle: () -> Unit,
+    onForward: () -> Unit,
+    onVisual: () -> Unit
+) {
+    TapeDeckFrame(
+        palette = palette,
+        isPlaying = isPlaying
+    ) {
+        DeckKey(
+            modifier = Modifier.weight(1f),
+            label = stringResource(R.string.queue).uppercase(),
+            icon = Icons.AutoMirrored.Filled.QueueMusic,
+            contentDescription = stringResource(R.string.queue),
+            palette = palette,
+            onClick = onQueue
+        )
+        DeckKey(
+            modifier = Modifier.weight(1f),
+            label = "REW",
+            icon = Icons.Filled.FastRewind,
+            contentDescription = stringResource(R.string.previous),
+            palette = palette,
+            onClick = onRewind
+        )
+        DeckKey(
+            modifier = Modifier.weight(1f),
+            label = "PLAY/PAUSE",
+            icon = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+            contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
+            palette = palette,
+            active = true,
+            fontSizeSp = 7f,
+            onClick = onToggle
+        )
+        DeckKey(
+            modifier = Modifier.weight(1f),
+            label = "F.FWD",
+            icon = Icons.Filled.FastForward,
+            contentDescription = stringResource(R.string.next),
+            palette = palette,
+            onClick = onForward
+        )
+        DeckKey(
+            modifier = Modifier.weight(1f),
+            label = stringResource(R.string.visual).uppercase(),
+            icon = Icons.Filled.AutoAwesome,
+            contentDescription = stringResource(R.string.visual),
+            palette = palette,
+            onClick = onVisual
         )
     }
 }

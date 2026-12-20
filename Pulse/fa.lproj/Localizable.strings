@@ -82,3 +82,18 @@
 "Player" = "پخش‌کننده";
 "Nothing playing" = "چیزی در حال پخش نیست";
 "Pick a track in the Library." = "یک ترک از کتابخانه انتخاب کنید.";
+
+"Library storage" = "ذخیره کتابخانه";
+"Library store reset" = "نتوانستیم کتابخانه موسیقی را باز کنیم. ذخیره قبلی به Application Support/library-backups منتقل شد و یک کتابخانه تازه ایجاد شد.";
+"Library store unavailable" = "نتوانستیم کتابخانه موسیقی را باز یا تنظیم مجدد کنیم. تا نصب دوباره برنامه تغییرات ذخیره نخواهند شد.";
+"Haptic feedback" = "بازخورد لمسی";
+"Next" = "بعدی";
+"Previous" = "قبلی";
+"Queue" = "صف پخش";
+"Now playing" = "در حال پخش";
+"Close" = "بستن";
+"Playlist" = "پخش‌لیست";
+"Sort" = "مرتب‌سازی";
+"Track name" = "نام آهنگ";
+"Alphabetical" = "الفبایی";
+"Hold ≡ and drag" = "≡ را نگه دار و بکش";

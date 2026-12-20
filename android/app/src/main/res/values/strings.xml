@@ -85,6 +85,11 @@
     <string name="clear_selection">Clear</string>
     <string name="add_selected_to_playlist">Add to playlist</string>
     <string name="play_selected">Play</string>
+    <string name="sort">Sort</string>
+    <string name="sort_track_name">Track name</string>
+    <string name="sort_alphabetical">Alphabetical</string>
+    <string name="playlist">Playlist</string>
+    <string name="reorder_hint">Hold ≡ and drag</string>
     <string name="queue">Queue</string>
     <string name="queue_empty">Queue is empty</string>
     <string name="rename">Rename</string>

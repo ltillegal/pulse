@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build script for the Expenses app.
+# Build script for OndaPlayer (Pulse).
 #   ./scripts/build.sh sim            - build for the simulator
 #   ./scripts/build.sh sim-run        - build, install and launch in the simulator
 #   ./scripts/build.sh device TEAMID  - build for a device (Team ID required)
@@ -79,7 +79,7 @@ case "$MODE" in
     cp -R "$APP" build/Payload/
     rm -f build/Pulse.ipa
     (cd build && zip -qry Pulse.ipa Payload)
-    echo "IPA: build/Pulse.ipa — залей его в AltStore"
+    echo "IPA: build/Pulse.ipa — install it via AltStore"
     ;;
   install)
     if [ -z "$TEAM" ]; then

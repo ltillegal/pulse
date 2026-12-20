@@ -2,6 +2,7 @@ package com.ludens.pulse.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +12,7 @@ import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -32,8 +34,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -52,8 +56,8 @@ fun PulseRoot() {
     val player: PlaybackViewModel = viewModel()
 
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    var showPlayer by rememberSaveable { mutableStateOf(false) }
-    var showQueue by rememberSaveable { mutableStateOf(false) }
+    var showPlayer by rememberSaveable { mutableStateOf(settings.lastTrackId != null) }
+    var showPlaylist by rememberSaveable { mutableStateOf(false) }
 
     val openRequest = app.openRequest
     LaunchedEffect(openRequest) {
@@ -63,13 +67,29 @@ fun PulseRoot() {
         showPlayer = true
     }
 
-    // The player and queue are Compose overlays, not separate screens:
+    // Do not pause on ON_START: normal app resume must keep playing. A file-open
+    // request already replaces the current playback in LaunchedEffect(openRequest).
+
+    // If restoration fails, fall back to the library.
+    LaunchedEffect(player.restoring, player.hasTrack) {
+        if (showPlayer && !player.restoring && !player.hasTrack) {
+            showPlayer = false
+        }
+    }
+
+    // A hidden player must not reopen with a stale queue/playlist overlay.
+    LaunchedEffect(showPlayer) {
+        if (!showPlayer) {
+            showPlaylist = false
+        }
+    }
+
+    // The player and playlist are Compose overlays, not separate screens:
     // make the system back button close them instead of the whole app.
     BackHandler(enabled = showPlayer) {
-        if (showQueue) {
-            showQueue = false
-        } else {
-            showPlayer = false
+        when {
+            showPlaylist -> showPlaylist = false
+            else -> showPlayer = false
         }
     }
 
@@ -167,15 +187,30 @@ fun PulseRoot() {
 
             UpdatePrompt()
 
-            if (showPlayer && player.hasTrack) {
-                if (showQueue) {
-                    QueueOverlay(player = player, palette = palette, onClose = { showQueue = false })
-                } else {
-                    PlayerOverlay(
+            if (showPlayer && player.restoring) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Brush.verticalGradient(listOf(palette.bg, palette.bgBottom)))
+                        .pointerInput(Unit) { detectTapGestures { } },
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = palette.accent)
+                }
+            }
+
+            if (showPlayer && !player.restoring && player.hasTrack) {
+                when {
+                    showPlaylist -> PlaylistOverlay(
+                        player = player,
+                        palette = palette,
+                        onClose = { showPlaylist = false }
+                    )
+                    else -> PlayerOverlay(
                         player = player,
                         palette = palette,
                         onClose = { showPlayer = false },
-                        onOpenQueue = { showQueue = true }
+                        onOpenPlaylist = { showPlaylist = true }
                     )
                 }
             }
