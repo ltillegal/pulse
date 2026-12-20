@@ -123,7 +123,8 @@
     <string name="full_buy_hint">After payment, email %1$s for your code.</string>
     <string name="full">Full</string>
     <string name="full_active">Full is active</string>
-    <string name="full_description">Equalizer, ReplayGain, crossfade, online genre lookup, Sleeve on track and Curve inside sleeve.</string>
+    <string name="full_description">Bars and VU visualizations, equalizer, ReplayGain, crossfade, online genre lookup, Sleeve on track and Curve inside sleeve.</string>
+    <string name="full_visuals_hint">Bars and VU are part of Full.</string>
     <string name="unlock_full">Unlock Full</string>
     <string name="full_email">Email</string>
     <string name="full_code">Full code</string>

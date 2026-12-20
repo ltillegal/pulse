@@ -12,7 +12,8 @@ control it from the lock screen, collect playlists. Seven colour themes ported f
 - **Player** — play/pause, next/previous, scrubbing, queue, background playback, lock screen
   and headphone controls. The now-playing panel can be a spectrum wave, bars or a pair of analog
   VU meters; **Sleeve on track** (default on) shows the album cover as a semi-transparent layer
-  behind the wave, and without artwork the wave is shown on its own. The sleeve also stays in the
+  behind the wave, and without artwork the wave is shown on its own. Wave is available in every
+  version; Bars and VU are part of Android Full and included free on iOS. The sleeve also stays in the
   library and mini player. The **Player** item in the bottom navigation opens the now-playing
   screen on both platforms.
 - **Playlist** — the full queue opens from the top-right Playlist button or the tape-deck
@@ -25,7 +26,7 @@ control it from the lock screen, collect playlists. Seven colour themes ported f
   when the library is stale or changed.
 - **Audio extras** — genre label (read from tags; FLAC/MP3/MP4/ALAC metadata) with the
   LudensScope genre corridor anchored to the live level; the **Visual** section holds **Sleeve on track**, **Curve inside sleeve** (the live curve is clamped to the p10–p90 band) and **Look up genre online** (MusicBrainz, iTunes Search API and English Wikipedia are queried in that order to fill a missing genre tag; the result is cached per track), 5-band equalizer with presets,
-  ReplayGain (FLAC/MP3 tags, attenuation only) and crossfade fades. On Android these advanced audio options and the visual options above are part of Full; on iOS they are included for free.
+  ReplayGain (FLAC/MP3 tags, attenuation only) and crossfade fades. On Android these advanced audio options, the Bars/VU modes and the visual options above are part of Full; on iOS they are included for free.
 - **Playlists** — create, add from the library, drag to reorder, remove tracks.
 - **Track deletion** — from the context menu with confirmation; shared CUE files are kept.
 - **Themes** — Blue, Dark, Light, Magenta, Green, Red, Orange (same palettes as LudensScope).
@@ -36,7 +37,7 @@ control it from the lock screen, collect playlists. Seven colour themes ported f
 
 Android builds now have a Free mode and an optional **Full** unlock. iOS currently keeps every feature free.
 
-Full adds: 5-band equalizer with presets, ReplayGain, crossfade, online genre lookup, Sleeve on track and Curve inside sleeve.
+Full adds: Bars and VU visualizations, 5-band equalizer with presets, ReplayGain, crossfade, online genre lookup, Sleeve on track and Curve inside sleeve.
 
 Full is a one-time purchase: **€5**, or **€3 during the winter holidays (15 December – 15 January)**. In the app and on the site, **Buy Full** opens PayPal for the current price. After payment, email **alek.ludens@gmail.com** for a code. The code is verified locally with the seller public key; the private key is not in this repository.
 

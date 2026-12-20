@@ -149,6 +149,7 @@ class AppSettings(context: Context) {
 
     fun selectVisualizationMode(mode: String) {
         if (mode !in setOf("wave", "bars", "vu")) return
+        if (!fullActive && mode != "wave") return
         visualizationMode = mode
         prefs.edit().putString("visualizationMode", mode).apply()
     }

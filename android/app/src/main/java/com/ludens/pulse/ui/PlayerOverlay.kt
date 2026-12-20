@@ -1,5 +1,7 @@
 package com.ludens.pulse.ui
 
+import android.widget.Toast
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -90,14 +92,21 @@ fun PlayerOverlay(
     } else {
         tagGenre
     }
-    val visualMode = app.settings.visualizationMode
+    // Wave is always available. Bars and VU are Android Full extras; a Free
+    // build falls back to Wave even if a paid build left one of them selected.
+    val visualMode = if (app.settings.fullActive) app.settings.visualizationMode else "wave"
+    val fullVisualsHint = stringResource(R.string.full_visuals_hint)
     val cycleVisual = {
-        val next = when (visualMode) {
-            "wave" -> "bars"
-            "bars" -> "vu"
-            else -> "wave"
+        if (app.settings.fullActive) {
+            val next = when (visualMode) {
+                "wave" -> "bars"
+                "bars" -> "vu"
+                else -> "wave"
+            }
+            app.settings.selectVisualizationMode(next)
+        } else {
+            Toast.makeText(app, fullVisualsHint, Toast.LENGTH_SHORT).show()
         }
-        app.settings.selectVisualizationMode(next)
     }
 
     Box(

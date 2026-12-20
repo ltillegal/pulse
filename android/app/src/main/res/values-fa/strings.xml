@@ -123,7 +123,8 @@
     <string name="full_buy_hint">پس از پرداخت، برای دریافت کد به %1$s ایمیل بزنید.</string>
     <string name="full">کامل</string>
     <string name="full_active">نسخه کامل فعال است</string>
-    <string name="full_description">اکولایزر، ReplayGain، کراس‌فید، جستجوی ژانر در اینترنت، کاور روی ترک و منحنی درون کاور.</string>
+    <string name="full_description">نمودارهای میله‌ای و VU، اکولایزر، ReplayGain، کراس‌فید، جستجوی ژانر در اینترنت، کاور روی ترک و منحنی درون کاور.</string>
+    <string name="full_visuals_hint">نمودارهای میله‌ای و VU بخشی از Full هستند.</string>
     <string name="unlock_full">باز کردن نسخه کامل</string>
     <string name="full_email">ایمیل</string>
     <string name="full_code">کد نسخه کامل</string>

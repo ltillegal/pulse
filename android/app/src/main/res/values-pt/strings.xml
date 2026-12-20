@@ -123,7 +123,8 @@
     <string name="full_buy_hint">Após o pagamento, envie um email para %1$s para receber o código.</string>
     <string name="full">Completo</string>
     <string name="full_active">Versão completa ativa</string>
-    <string name="full_description">Equalizador, ReplayGain, crossfade, busca de gênero na internet, capa na faixa e curva dentro da capa.</string>
+    <string name="full_description">Visualizações de barras e VU, equalizador, ReplayGain, crossfade, busca de gênero na internet, capa na faixa e curva dentro da capa.</string>
+    <string name="full_visuals_hint">As visualizações de barras e VU fazem parte do Full.</string>
     <string name="unlock_full">Desbloquear versão completa</string>
     <string name="full_email">Email</string>
     <string name="full_code">Código completo</string>

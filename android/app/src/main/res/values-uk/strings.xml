@@ -123,7 +123,8 @@
     <string name="full_buy_hint">Після оплати напишіть на %1$s, щоб отримати код.</string>
     <string name="full">Повна</string>
     <string name="full_active">Повна версія активна</string>
-    <string name="full_description">Еквалайзер, ReplayGain, кроссфейд, пошук жанру в інтернеті, обкладинка на треку та крива в обкладинці.</string>
+    <string name="full_description">Стовпчики та VU-візуалізації, еквалайзер, ReplayGain, кроссфейд, пошук жанру в інтернеті, обкладинка на треку та крива в обкладинці.</string>
+    <string name="full_visuals_hint">Стовпчики та VU входять до Full.</string>
     <string name="unlock_full">Розблокувати повну версію</string>
     <string name="full_email">Email</string>
     <string name="full_code">Код повної версії</string>

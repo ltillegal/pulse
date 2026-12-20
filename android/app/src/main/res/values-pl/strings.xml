@@ -123,7 +123,8 @@
     <string name="full_buy_hint">Po płatności napisz na %1$s, aby otrzymać kod.</string>
     <string name="full">Pełna</string>
     <string name="full_active">Pełna wersja aktywna</string>
-    <string name="full_description">Korektor, ReplayGain, crossfade, wyszukiwanie gatunku w internecie, okładka na utworze i krzywa w okładce.</string>
+    <string name="full_description">Wizualizacje słupkowe i VU, korektor, ReplayGain, crossfade, wyszukiwanie gatunku w internecie, okładka na utworze i krzywa w okładce.</string>
+    <string name="full_visuals_hint">Wizualizacje słupkowe i VU są częścią Full.</string>
     <string name="unlock_full">Odblokuj pełną wersję</string>
     <string name="full_email">E-mail</string>
     <string name="full_code">Kod pełnej wersji</string>
