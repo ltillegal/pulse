@@ -46,14 +46,13 @@ When releases change, the fallback URLs in both HTML files should be refreshed
 ## Screenshots
 
 The phone images are Android screenshots of OndaPlayer 1.9.47 (English UI),
-except `equalizer.jpg`, which is still from 1.9.42 because the test phone is
-currently on the Android Free tier. Screenshots are cropped to remove the
-status bar and system navigation bar, then resized to 720 px wide:
+cropped to remove the status bar and system navigation bar, then resized to
+720 px wide. The equalizer shot was taken with Android Full enabled:
 
 - `player.jpg` — now playing with the spectrum wave and tape-deck controls (also used in the OG cards)
 - `library.jpg` — library: genres, years and smart lists
 - `songs.jpg` — songs list with search and A–Z index
-- `equalizer.jpg` — equalizer enabled with the Jazz preset selected (1.9.42; Android Full)
+- `equalizer.jpg` — equalizer enabled with the Jazz preset selected (Android Full)
 - `themes/*.jpg` — the player in all seven themes (Blue, Dark, Light, Magenta,
   Green, Red, Orange), used by the interactive theme picker; see below
 
